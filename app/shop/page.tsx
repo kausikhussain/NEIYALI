@@ -1,44 +1,48 @@
 import type { Metadata } from "next";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import Ticker from "@/components/Ticker";
-import CartDrawer from "@/components/CartDrawer";
-import WishlistDrawer from "@/components/WishlistDrawer";
-import CheckoutModal from "@/components/CheckoutModal";
-import VideoConciergeModal from "@/components/VideoConciergeModal";
-import FloatingConcierge from "@/components/FloatingConcierge";
+import StoreShell from "@/components/StoreShell";
 import ShopCatalog from "@/components/ShopCatalog";
-import { BagProvider } from "@/components/store";
+import { getCatalogCollections, getCatalogProducts } from "@/lib/catalog/service";
+import { getRequestMarketCountry } from "@/lib/shopify/market";
 
 export const metadata: Metadata = {
-  title: "Boutique Collection · SUTRÉA",
-  description: "Browse the complete collection of SUTRÉA handwoven pure mulberry silk sarees, bridal heirlooms, and bespoke blouses crafted on traditional pit looms.",
-  keywords: ["Sutrea silk saree", "pure zari saree", "wedding pattu", "bridal kanjivaram", "buy silk saree online"],
+  title: "Shop All Sarees & Silks",
+  description:
+    "Explore the NEIYALI catalog by collection, weave technique, colourway, occasion, and price.",
+  alternates: { canonical: "/shop" },
 };
 
-export default function ShopPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ShopPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ collection?: string }>;
+}) {
+  const sp = await searchParams;
+  const country = await getRequestMarketCountry();
+  const [{ products, source }, { collections }] = await Promise.all([
+    getCatalogProducts(country),
+    getCatalogCollections(country),
+  ]);
+
   return (
-    <BagProvider>
-      <Navbar />
+    <StoreShell>
       <main className="shop-page section">
         <header className="shop-header">
-          <span className="eyebrow">THE COMPLETE ARCHIVE</span>
-          <h1>The SUTRÉA Boutique</h1>
+          <span className="eyebrow">THE ARCHIVE</span>
+          <h1>Sarees &amp; Woven Silks</h1>
           <p className="shop-subtitle">
-            Every weave is born from uncompromised mulberry silk and woven with real silver-core gold zari by generational master artisans.
+            Browse by weave structure, occasion, colour family, and verified availability.
           </p>
         </header>
 
-        <ShopCatalog />
+        <ShopCatalog
+          initialProducts={products}
+          collections={collections}
+          source={source}
+          initialCollection={sp.collection || "all"}
+        />
       </main>
-      <Footer />
-      <Ticker />
-      <CartDrawer />
-      <WishlistDrawer />
-      <CheckoutModal />
-      <VideoConciergeModal />
-      <FloatingConcierge />
-    </BagProvider>
+    </StoreShell>
   );
 }
-

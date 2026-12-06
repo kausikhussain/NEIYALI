@@ -1,57 +1,54 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import Ticker from "@/components/Ticker";
-import { BagProvider } from "@/components/store";
+import StoreShell from "@/components/StoreShell";
+import { getBrandConfig } from "@/lib/config/brand-cms";
 
-export const metadata = {
-  title: "Product Authenticity Guarantee · SUTRÉA",
-  description: "Learn about the Silk Mark certification, pure gold zari composition, and master pit-loom heritage of SUTRÉA heritage silks.",
+export const metadata: Metadata = {
+  title: "Material Verification Standards",
+  description:
+    "How NEIYALI documents fiber composition, zari classification, and verified origin disclosures per SKU.",
+  alternates: { canonical: "/policies/authenticity" },
 };
 
 export default function AuthenticityPolicyPage() {
+  const brand = getBrandConfig();
+
   return (
-    <BagProvider>
-      <Navbar />
-      <div className="policy-page section">
-        <span className="eyebrow">HERITAGE GUARANTEE</span>
-        <h1>Product Authenticity & The Master Loom</h1>
-        <p className="policy-date">Kanchipuram, Tamil Nadu · Certified Handloom</p>
+    <StoreShell>
+      <main className="policy-page section">
+        <span className="eyebrow">TRANSPARENCY STANDARD</span>
+        <h1>Material Verification Standards</h1>
+        <p className="policy-date">NEIYALI Catalog Compliance</p>
 
         <div className="policy-content">
           <section>
-            <h2>1. 100% Pure Mulberry Silk Mark Certified</h2>
+            <h2>1. SKU-Level Material Verification</h2>
             <p>
-              Every SUTRÉA saree is crafted strictly from high-twist, 3-ply natural mulberry silk sourced directly from ethical South Indian sericulture cooperatives. Each saree ships with an individual **Silk Mark India** certification tag featuring an authorized QR verification seal issued by the Silk Mark Organisation of India (SMOI).
+              Material claims—such as pure natural mulberry silk percentage, silver-core vs. tested zari metallurgical composition, and regional handloom origin—are published individually on each product record only once verified against supplier documentation in Shopify Admin.
             </p>
           </section>
 
           <section>
-            <h2>2. Authentic Zari Metallurgy</h2>
+            <h2>2. Silk Mark Registration Field (Owner CMS)</h2>
             <p>
-              Traditional Kanchipuram weaving relies on genuine metallic thread. Our master looms utilize two authentic grades of zari:
+              {brand.silkMarkLicenseNumber
+                ? `Active Merchant Silk Mark Registration Reference: ${brand.silkMarkLicenseNumber}`
+                : "Pending owner configuration: Set NEXT_PUBLIC_SILK_MARK_LICENSE in environment settings once authorized registration credentials are on file."}
             </p>
-            <ul>
-              <li><strong>Pure Zari (Heirloom Grade):</strong> A pure silk core yarn wound with 57% pure silver flattened wire, subsequently electroplated with 0.5% pure 24-karat gold. These sarees possess real metallurgical precious metal value and develop a lustrous patina across generations.</li>
-              <li><strong>Tested Half-Fine Zari:</strong> Formulated with copper alloy electroplated with micron gold for festive lightweight durability.</li>
-            </ul>
           </section>
 
           <section>
-            <h2>3. The Korvai Craftsmanship</h2>
+            <h2>3. Product Representation Policy</h2>
             <p>
-              Unlike automated power-loom replicas, our signature temple-border sarees are woven using the labor-intensive *Korvai* technique—where two master weavers sit on opposite ends of a traditional pit loom, intermeshing body and border wefts with interlocking petni shuttles.
+              Campaign and editorial imagery across NEIYALI presents overall aesthetic mood and drapery. Individual purchasable product listings use real studio photography corresponding to the physical garment, or explicitly labeled archival swatches during catalog setup.
             </p>
           </section>
         </div>
 
-        <Link href="/" className="btn btn-maroon mt-8">
-          <span>← Return to Showroom</span>
+        <Link href="/shop" className="btn btn-maroon" style={{ marginTop: "32px" }}>
+          <span>Explore Shop</span>
         </Link>
-      </div>
-      <Footer />
-      <Ticker />
-    </BagProvider>
+      </main>
+    </StoreShell>
   );
 }
-

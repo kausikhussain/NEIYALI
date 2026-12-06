@@ -1,15 +1,15 @@
 import { MetadataRoute } from "next";
+import { getBrandConfig } from "@/lib/config/brand-cms";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://sutrea.com";
+  const { siteUrl } = getBrandConfig();
 
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/", "/checkout/"],
+      disallow: ["/api/", "/checkout/", "/account/"],
     },
-    sitemap: `${baseUrl}/sitemap.xml`,
+    sitemap: `${siteUrl}/sitemap.xml`,
   };
 }
-

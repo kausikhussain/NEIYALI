@@ -1,5 +1,5 @@
 /**
- * Strongly typed definitions for Shopify Storefront GraphQL API (Version 2026-10)
+ * Strongly typed definitions for Shopify Storefront GraphQL API
  */
 
 export interface ShopifyMoney {
@@ -73,6 +73,8 @@ export interface ShopifyCartLine {
   merchandise: {
     id: string;
     title: string;
+    availableForSale?: boolean;
+    quantityAvailable?: number | null;
     product: {
       id: string;
       title: string;
@@ -121,3 +123,74 @@ export interface ShopifyCollection {
   };
 }
 
+export interface ShopifyMailingAddress {
+  id: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  address1: string | null;
+  address2?: string | null;
+  city: string | null;
+  province: string | null;
+  zip: string | null;
+  country: string | null;
+  phone?: string | null;
+}
+
+export interface ShopifyCustomerOrder {
+  id: string;
+  orderNumber: number;
+  processedAt: string;
+  financialStatus: string;
+  fulfillmentStatus: string;
+  statusUrl: string;
+  currentTotalPrice?: ShopifyMoney;
+  subtotalPrice?: ShopifyMoney | null;
+  totalShippingPrice?: ShopifyMoney | null;
+  totalTax?: ShopifyMoney | null;
+  totalPrice: ShopifyMoney;
+  shippingAddress?: {
+    name?: string | null;
+    address1?: string | null;
+    city?: string | null;
+    province?: string | null;
+    zip?: string | null;
+    country?: string | null;
+  } | null;
+  successfulFulfillments?: {
+    trackingCompany?: string | null;
+    trackingInfo?: { number: string; url?: string | null }[];
+  }[];
+  lineItems: {
+    edges: {
+      node: {
+        title: string;
+        quantity: number;
+        variant?: {
+          title?: string;
+          image?: ShopifyImage | null;
+          price?: ShopifyMoney;
+        } | null;
+      };
+    }[];
+  };
+}
+
+export interface ShopifyCustomerProfile {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+  phone: string | null;
+  acceptsMarketing?: boolean;
+  defaultAddress: ShopifyMailingAddress | null;
+  addresses?: {
+    edges: {
+      node: ShopifyMailingAddress;
+    }[];
+  };
+  orders: {
+    edges: {
+      node: ShopifyCustomerOrder;
+    }[];
+  };
+}

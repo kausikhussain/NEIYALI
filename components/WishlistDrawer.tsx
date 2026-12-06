@@ -1,112 +1,156 @@
 "use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useBag } from "./store";
 import { Close, Trash, ArrowR, Bag, Heart } from "./Icons";
-import { looks, silkCards, rack } from "@/lib/data";
+import { getFallbackCatalogProducts, type CatalogProduct } from "@/lib/data";
 
 export default function WishlistDrawer() {
-  const { liked, toggleLike, add, isWishlistOpen, closeWishlist, openCart, formatPrice } = useBag();
+  const {
+    liked,
+    toggleLike,
+    add,
+    isWishlistOpen,
+    closeWishlist,
+    openCart,
+    formatPrice,
+    countryCode,
+  } = useBag();
+
+  const [catalog, setCatalog] = useState<CatalogProduct[]>(() => getFallbackCatalogProducts());
+
+  useEffect(() => {
+    if (!isWishlistOpen) return;
+    fetch(`/api/catalog?limit=50&country=${encodeURIComponent(countryCode)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (Array.isArray(data.items) && data.items.length > 0) {
+          setCatalog(data.items);
+        }
+      })
+      .catch(() => {});
+  }, [isWishlistOpen, countryCode]);
 
   if (!isWishlistOpen) return null;
 
-  // Resolve liked items across catalog
-  const allProducts: { id: string; name: string; price: number; color?: string; type: string }[] = [];
-
-  // From looks (sarees & blouses)
-  looks.forEach((l) => {
-    l.items.forEach((it) => {
-      allProducts.push({
-        id: it.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-        name: it.name,
-        price: it.price,
-        color: it.color,
-        type: it.type,
-      });
-    });
+  const likedEntries = Array.from(liked).map((handle) => {
+    const match = catalog.find((p) => p.handle === handle);
+    return (
+      match || {
+        handle,
+        name: handle.replace(/-/g, " "),
+        price: 0,
+        currencyCode: "INR",
+        category: "Saved Item",
+        colors: ["#541B23", "#2D1A1A", "#C8A97E"] as [string, string, string],
+        variantId: undefined,
+        availableForSale: false,
+        quantityAvailable: null,
+        images: [],
+        isSpecimen: false,
+      }
+    );
   });
-
-  // From silkCards
-  silkCards.forEach((c) => {
-    allProducts.push({
-      id: c.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-      name: c.title,
-      price: c.price,
-      color: c.colors[0],
-      type: "PURE SILK",
-    });
-  });
-
-  // From rack
-  rack.forEach((r) => {
-    allProducts.push({
-      id: r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-      name: r.name,
-      price: r.price,
-      color: r.colors[0],
-      type: r.cat.toUpperCase(),
-    });
-  });
-
-  // Unique liked items
-  const likedItems = Array.from(liked)
-    .map((k) => allProducts.find((p) => p.id === k || p.name === k))
-    .filter(Boolean) as { id: string; name: string; price: number; color?: string; type: string }[];
-
-  const handleMoveToBag = (item: { id: string; name: string; price: number; color?: string; type: string }) => {
-    add(item.name, item.price, 1, { id: item.id, color: item.color, type: item.type });
-    toggleLike(item.id);
-    closeWishlist();
-    openCart();
-  };
 
   return (
-    <div className="drawer-overlay" onClick={closeWishlist}>
+    <div
+      className="drawer-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Saved Wishlist"
+      onClick={closeWishlist}
+    >
       <div className="drawer-container" onClick={(e) => e.stopPropagation()}>
         <div className="drawer-header">
           <div className="drawer-title-group">
             <h3 className="drawer-title">SAVED HEIRLOOMS</h3>
-            <span className="drawer-count">{liked.size} {liked.size === 1 ? "item" : "items"}</span>
+            <span className="drawer-count">
+              {liked.size} {liked.size === 1 ? "piece" : "pieces"}
+            </span>
           </div>
-          <button className="drawer-close" onClick={closeWishlist} aria-label="Close wishlist">
+          <button
+            type="button"
+            className="drawer-close"
+            onClick={closeWishlist}
+            aria-label="Close wishlist"
+          >
             <Close size={20} />
           </button>
         </div>
 
-        {likedItems.length === 0 ? (
+        {likedEntries.length === 0 ? (
           <div className="drawer-empty">
             <Heart size={36} className="maroon" />
             <h4>Your wishlist is empty</h4>
-            <p>Save sarees and blouses as you browse by clicking the heart icon on any piece.</p>
-            <a href="#silk" onClick={closeWishlist} className="btn btn-maroon">
-              <span>Browse Silks</span>
-              <span className="btn-dot"><ArrowR size={15} /></span>
-            </a>
+            <p>Select the heart icon on any silk garment or specimen to save it here.</p>
+            <Link href="/shop" onClick={closeWishlist} className="btn btn-maroon">
+              <span>Explore Shop</span>
+              <span className="btn-dot">
+                <ArrowR size={15} />
+              </span>
+            </Link>
           </div>
         ) : (
           <div className="drawer-body">
             <div className="drawer-items">
-              {likedItems.map((item) => (
-                <div key={item.id} className="cart-card">
-                  <div className="cart-card-swatch" style={{ background: item.color || "#7e1529" }}>
-                    <span className="swatch-symbol">⚜</span>
+              {likedEntries.map((item) => (
+                <div key={item.handle} className="cart-card">
+                  <div
+                    className="cart-card-swatch"
+                    style={{ background: item.colors[0] }}
+                  >
+                    {item.images[0] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={item.images[0].url} alt={item.name} className="cart-card-photo" />
+                    ) : (
+                      <span className="swatch-symbol" aria-hidden="true">❖</span>
+                    )}
                   </div>
                   <div className="cart-card-info">
-                    <span className="cart-card-type">{item.type}</span>
-                    <h4 className="cart-card-name">{item.name}</h4>
-                    <div className="cart-card-price">{formatPrice(item.price)}</div>
+                    <span className="cart-card-type">{item.category}</span>
+                    <Link href={`/product/${item.handle}`} onClick={closeWishlist}>
+                      <h4 className="cart-card-name">{item.name}</h4>
+                    </Link>
+                    {item.price > 0 && (
+                      <div className="cart-card-price">
+                        {formatPrice(item.price, item.currencyCode)}
+                      </div>
+                    )}
                   </div>
                   <div className="cart-card-actions">
+                    {item.price > 0 && item.availableForSale && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await add(item.name, item.price, 1, {
+                            id: item.handle,
+                            handle: item.handle,
+                            variantId: item.variantId,
+                            color: item.colors[0],
+                            type: item.category,
+                            image: item.images[0]?.url,
+                            isSpecimen: item.isSpecimen,
+                            availableForSale: item.availableForSale,
+                            maxQuantity: item.quantityAvailable ?? null,
+                            currencyCode: item.currencyCode,
+                          });
+                          if (res.ok) {
+                            toggleLike(item.handle);
+                            closeWishlist();
+                            openCart();
+                          }
+                        }}
+                        className="btn btn-maroon btn-sm"
+                      >
+                        <Bag size={14} />
+                        <span>Add</span>
+                      </button>
+                    )}
                     <button
-                      onClick={() => handleMoveToBag(item)}
-                      className="btn btn-maroon btn-sm"
-                      title="Move to Bag"
-                    >
-                      <Bag size={14} />
-                      <span>Add to Bag</span>
-                    </button>
-                    <button
-                      onClick={() => toggleLike(item.id)}
+                      type="button"
+                      onClick={() => toggleLike(item.handle)}
                       className="cart-remove-btn"
-                      title="Remove from wishlist"
+                      aria-label={`Remove ${item.name} from wishlist`}
                     >
                       <Trash size={15} />
                     </button>

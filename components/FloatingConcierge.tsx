@@ -1,20 +1,19 @@
 "use client";
 import { useBag } from "./store";
-import { Video, Sparkles } from "./Icons";
+import { Video } from "./Icons";
 
 export default function FloatingConcierge() {
   const { openConcierge } = useBag();
 
   return (
     <button
+      type="button"
       onClick={openConcierge}
       className="floating-concierge"
-      aria-label="Book Live Video Consultation"
+      aria-label="Request Virtual Styling Concierge"
     >
-      <span className="concierge-pulse" />
-      <Video size={17} />
-      <span className="concierge-text">Live Video Consultation</span>
-      <Sparkles size={14} className="gold-text" />
+      <Video size={16} />
+      <span className="concierge-text">Virtual Concierge</span>
     </button>
   );
 }

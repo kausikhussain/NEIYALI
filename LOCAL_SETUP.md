@@ -1,104 +1,17 @@
-# SUTRÉA · Local Developer Setup Guide (Windows)
-
-This document provides step-by-step instructions for running, testing, and developing the **SUTRÉA** Heritage Silk Flagship application on Windows using PowerShell.
-
----
-
-## 1. Prerequisites
-
-Ensure you have the following installed on your system:
-- **Node.js**: `v20.x` or `v22.x` (LTS recommended)
-- **npm**: `v10.x` or higher
-- **PowerShell**: Windows PowerShell 5.1 or PowerShell 7+
-- **Git**: 2.30+
-
-Verify installations in your terminal:
-```powershell
-node -v
-npm -v
-git --version
-```
-
----
-
-## 2. Quick Setup (Automated)
-
-We provide pre-configured PowerShell automation scripts in the `scripts/` directory:
+# NEIYALI · Local Developer Setup Guide (Windows)
 
 ```powershell
-# 1. Navigate to project root
-cd sutrea-luxury-commerce
+# 1. Verify environment template
+Copy-Item .env.example .env.local
 
-# 2. Run automated setup (creates .env.local and installs packages)
-.\scripts\setup.ps1
+# 2. Install packages (if not already installed)
+npm install
 
-# 3. Start the development server
-.\scripts\start.ps1
-```
-
-Once running, open **[http://localhost:3000](http://localhost:3000)** in your browser.
-
----
-
-## 3. Manual Step-by-Step Setup
-
-If you prefer to configure manually:
-
-1. **Clone the repository:**
-   ```powershell
-   git clone https://github.com/kausikhussain/sutrea-luxury-commerce.git
-   cd sutrea-luxury-commerce
-   ```
-
-2. **Copy the Environment Template:**
-   ```powershell
-   Copy-Item .env.example .env.local
-   ```
-
-3. **Install Dependencies:**
-   ```powershell
-   npm install
-   ```
-
-4. **Start Development Server:**
-   ```powershell
-   npm run dev
-   ```
-
----
-
-## 4. Environment Variables Configuration
-
-Open `.env.local` in your editor to configure live integrations when ready:
-
-```env
-# Shopify Storefront API Credentials
-NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN=your-store.myshopify.com
-NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN=your_token_here
-NEXT_PUBLIC_SHOPIFY_API_VERSION=2026-10
-
-# Server-side Webhook Verification Secret
-SHOPIFY_WEBHOOK_SECRET=your_webhook_secret_here
-
-# Payment Gateway (Razorpay)
-RAZORPAY_KEY_ID=rzp_test_your_key
-RAZORPAY_KEY_SECRET=your_secret
-```
-
-> **Note:** If Shopify credentials are omitted, the application automatically runs in **Staging Mode**, serving our verified local Kanchipuram catalogue with full interactive cloth simulation, cart drawers, currency conversions, and checkout simulation intact.
-
----
-
-## 5. Running Health Checks & Validation
-
-Before committing code, verify type-safety and production compilation:
-
-```powershell
+# 3. Verify types, unit/security tests, and Next.js build
 .\scripts\check.ps1
+
+# 4. Run development server at http://localhost:3000
+npm run dev
 ```
 
-This script automatically executes:
-1. Strict TypeScript compilation (`tsc --noEmit`)
-2. Asset manifest verification (`npm run check-images`)
-3. Next.js production build (`npm run build`)
-
+When Shopify API credentials (`NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN` and `NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN`) are left blank, NEIYALI runs in clean Specimen Preview Mode with interactive 3D silk physics, local wishlist/bag state, and disabled checkout simulation.

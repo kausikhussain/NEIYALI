@@ -1,58 +1,64 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import Ticker from "@/components/Ticker";
-import { BagProvider } from "@/components/store";
+import StoreShell from "@/components/StoreShell";
+import { fetchShopifyPolicies } from "@/lib/shopify/client";
+import { sanitizePolicyHtml } from "@/lib/security/validate";
 
-export const metadata = {
-  title: "Return & Exchange Policy · SUTRÉA",
-  description: "Official 7-day heirloom handloom silk exchange policy and returns terms for SUTRÉA.",
+export const metadata: Metadata = {
+  title: "Return & Refund Policy",
+  description: "NEIYALI return eligibility, condition checks, and refund procedures synchronized with Shopify.",
+  alternates: { canonical: "/policies/returns" },
 };
 
-export default function ReturnsPolicyPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ReturnsPolicyPage() {
+  const shop = await fetchShopifyPolicies();
+  const livePolicy = shop?.refundPolicy?.body;
+
   return (
-    <BagProvider>
-      <Navbar />
-      <div className="policy-page section">
-        <span className="eyebrow">PATRON SATISFACTION</span>
-        <h1>Returns & Exchanges</h1>
-        <p className="policy-date">Last Updated: November 8, 2026</p>
+    <StoreShell>
+      <main className="policy-page section">
+        <span className="eyebrow">PATRON POLICY</span>
+        <h1>{shop?.refundPolicy?.title || "Return & Refund Policy"}</h1>
+        <p className="policy-date">
+          {livePolicy ? "Synchronized from Shopify Store Admin" : "NEIYALI Standard Return Framework"}
+        </p>
 
-        <div className="policy-content">
-          <section>
-            <h2>1. 7-Day Silk Exchange Window</h2>
-            <p>
-              We want you to be enchanted by your saree. If for any reason your selected weave does not align with your wedding or festive palette, you may request an exchange within <strong>7 days of confirmed delivery</strong>.
-            </p>
-          </section>
+        {livePolicy ? (
+          <div
+            className="policy-content"
+            dangerouslySetInnerHTML={{ __html: sanitizePolicyHtml(livePolicy) }}
+          />
+        ) : (
+          <div className="policy-content">
+            <section>
+              <h2>1. Return Window &amp; Eligibility</h2>
+              <p>
+                Authorized return and exchange windows are governed by the active merchant policy configured in Shopify Admin prior to checkout completion.
+              </p>
+            </section>
+            <section>
+              <h2>2. Condition Requirements</h2>
+              <ul>
+                <li>Garments must remain unworn, unwashed, unaltered, and free of stains or fragrance.</li>
+                <li>All original seals, weaver tags, and attached unstitched blouse segments must remain intact.</li>
+                <li>Custom-stitched garments or altered blouse pieces are exempt from general returns unless damaged or incorrect upon arrival.</li>
+              </ul>
+            </section>
+            <section>
+              <h2>3. Inspection &amp; Refund Method</h2>
+              <p>
+                Upon receipt and workshop inspection, approved refunds process back to the original payment method through the originating gateway (Shopify Payments / Razorpay).
+              </p>
+            </section>
+          </div>
+        )}
 
-          <section>
-            <h2>2. Handloom Integrity Conditions</h2>
-            <p>
-              To protect the integrity of our master weavers' work, returned items must satisfy the following:
-            </p>
-            <ul>
-              <li>The saree must remain completely unworn, unwashed, and unpleated.</li>
-              <li>The original Silk Mark authenticity tag, fabric seal, and security tamper label must be intact.</li>
-              <li>The blouse piece must remain attached and unseparated from the main body. Sarees with custom tailored or cut blouse pieces are non-exchangeable.</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2>3. Reverse Pickup & Refund Procedure</h2>
-            <p>
-              Upon receiving your exchange request via WhatsApp concierge or email, our logistics team arranges an insured doorstep pickup. Following workshop verification, store credit or replacement dispatch is initiated within 48 hours.
-            </p>
-          </section>
-        </div>
-
-        <Link href="/" className="btn btn-maroon mt-8">
-          <span>← Return to Showroom</span>
+        <Link href="/shop" className="btn btn-maroon" style={{ marginTop: "32px" }}>
+          <span>← Return to Shop</span>
         </Link>
-      </div>
-      <Footer />
-      <Ticker />
-    </BagProvider>
+      </main>
+    </StoreShell>
   );
 }
-

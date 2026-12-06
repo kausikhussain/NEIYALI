@@ -1,74 +1,74 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import Ticker from "@/components/Ticker";
-import { BagProvider } from "@/components/store";
+import StoreShell from "@/components/StoreShell";
+import { fetchShopifyPolicies } from "@/lib/shopify/client";
+import { getBrandConfig } from "@/lib/config/brand-cms";
+import { sanitizePolicyHtml } from "@/lib/security/validate";
 
-export const metadata = {
-  title: "Privacy Policy · SUTRÉA",
-  description: "Official customer privacy policy and data protection commitments for SUTRÉA Heritage Silk.",
+export const metadata: Metadata = {
+  title: "Privacy Policy",
+  description: "How NEIYALI handles customer session cookies, cart persistence, and personal information.",
+  alternates: { canonical: "/policies/privacy" },
 };
 
-export default function PrivacyPolicyPage() {
+export const dynamic = "force-dynamic";
+
+export default async function PrivacyPolicyPage() {
+  const [shop, brand] = await Promise.all([
+    fetchShopifyPolicies(),
+    Promise.resolve(getBrandConfig()),
+  ]);
+  const livePolicy = shop?.privacyPolicy?.body;
+
   return (
-    <BagProvider>
-      <Navbar />
-      <div className="policy-page section">
-        <span className="eyebrow">STATUTORY COMPLIANCE</span>
-        <h1>Privacy Policy</h1>
-        <p className="policy-date">Last Updated: November 8, 2026</p>
+    <StoreShell>
+      <main className="policy-page section">
+        <span className="eyebrow">DATA PRIVACY</span>
+        <h1>{shop?.privacyPolicy?.title || "Privacy Policy"}</h1>
+        <p className="policy-date">
+          {livePolicy ? "Synchronized from Shopify Store Admin" : "NEIYALI Privacy Notice"}
+        </p>
 
-        <div className="policy-content">
-          <section>
-            <h2>1. Our Commitment to Discretion</h2>
-            <p>
-              SUTRÉA respects the privacy of every patron. This Privacy Policy outlines how your personal data is collected, used, and safeguarded when visiting our digital showroom and purchasing authentic handloom silks.
-            </p>
-          </section>
+        {livePolicy ? (
+          <div
+            className="policy-content"
+            dangerouslySetInnerHTML={{ __html: sanitizePolicyHtml(livePolicy) }}
+          />
+        ) : (
+          <div className="policy-content">
+            <section>
+              <h2>1. Information Collected</h2>
+              <p>
+                NEIYALI processes only the contact, shipping, and inquiry information you explicitly provide when creating a patron account, initiating Shopify checkout, or submitting a client inquiry.
+              </p>
+            </section>
+            <section>
+              <h2>2. Payment Data Isolation</h2>
+              <p>
+                Raw debit/credit card numbers, CVVs, and UPI credentials are NEVER collected or stored on NEIYALI application servers. Payment execution occurs exclusively on PCI-DSS compliant hosted endpoints (Shopify Checkout / Razorpay).
+              </p>
+            </section>
+            <section>
+              <h2>3. Cookies &amp; Local Preferences</h2>
+              <p>
+                HTTP-only cookies (`neiyali_cart_id`, `neiyali_customer_token`) maintain authenticated sessions and cart continuity. Browser storage preserves saved wishlists strictly on your device unless synced.
+              </p>
+            </section>
+            <section>
+              <h2>4. Privacy Contact</h2>
+              <p>
+                {brand.conciergeEmail
+                  ? `Direct privacy inquiries to: ${brand.conciergeEmail}`
+                  : "Privacy contact address publishes automatically once configured in CMS settings."}
+              </p>
+            </section>
+          </div>
+        )}
 
-          <section>
-            <h2>2. Information We Collect</h2>
-            <p>
-              We collect information provided directly by you during the ordering and consultation process, including:
-            </p>
-            <ul>
-              <li><strong>Contact Information:</strong> Full name, shipping address, WhatsApp contact number, and email address.</li>
-              <li><strong>Order Data:</strong> Selected silk sarees, tailoring measurements, and transaction references.</li>
-              <li><strong>Logistics Data:</strong> Delivery PIN codes for serviceability checks and automated carrier dispatch.</li>
-            </ul>
-          </section>
-
-          <section>
-            <h2>3. Payment Security & Zero Card Storage</h2>
-            <p>
-              All online payments are processed through PCI-DSS Level 1 certified gateways (Shopify Payments / Razorpay / Cashfree / Stripe). SUTRÉA never views, stores, or logs your credit/debit card numbers or UPI PINs.
-            </p>
-          </section>
-
-          <section>
-            <h2>4. WhatsApp & Customer Communications</h2>
-            <p>
-              Your contact number is utilized strictly for transactional notifications, including loom dispatch alerts, AWB courier tracking, and scheduled 1-on-1 video consultations. We do not sell or lease customer directories to third-party telemarketers.
-            </p>
-          </section>
-
-          <section>
-            <h2>5. Grievance & Inquiries</h2>
-            <p>
-              For data access requests or privacy inquiries, contact our designated privacy officer at:
-              <br />
-              <strong>Email:</strong> privacy@sutrea.com
-            </p>
-          </section>
-        </div>
-
-        <Link href="/" className="btn btn-maroon mt-8">
-          <span>← Return to Showroom</span>
+        <Link href="/shop" className="btn btn-maroon" style={{ marginTop: "32px" }}>
+          <span>← Return to Shop</span>
         </Link>
-      </div>
-      <Footer />
-      <Ticker />
-    </BagProvider>
+      </main>
+    </StoreShell>
   );
 }
-

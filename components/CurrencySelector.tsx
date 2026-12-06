@@ -1,20 +1,25 @@
 "use client";
-import { useBag, CURRENCY_CONFIG, Currency } from "./store";
+import { useBag } from "./store";
 
+/**
+ * Shopify Markets Region & Verified Currency Selector.
+ * Renders only countries configured in Shopify Markets (defaults strictly to India / INR).
+ */
 export default function CurrencySelector() {
-  const { currency, setCurrency } = useBag();
+  const { countryCode, availableMarkets, setMarketCountry } = useBag();
 
   return (
     <div className="curr-select-wrap">
       <select
-        value={currency}
-        onChange={(e) => setCurrency(e.target.value as Currency)}
+        aria-label="Select region and currency"
+        value={countryCode}
+        onChange={(e) => setMarketCountry(e.target.value)}
         className="curr-select"
-        aria-label="Select currency"
+        title="Shipping region & verified currency"
       >
-        {Object.entries(CURRENCY_CONFIG).map(([key, cfg]) => (
-          <option key={key} value={key}>
-            {cfg.label}
+        {availableMarkets.map((m) => (
+          <option key={m.countryCode} value={m.countryCode}>
+            {m.countryName} ({m.currencyCode} {m.symbol})
           </option>
         ))}
       </select>

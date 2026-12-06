@@ -3,33 +3,60 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { createStage } from "@/lib/silk/stage";
 import { repaintSilk, silkMaterial, silkTextures, type SilkSpec, type SilkTextures } from "@/lib/silk/texture";
+import { probeWebGLCapabilities } from "@/lib/silk/webgl";
 import { weaveSilks, inr } from "@/lib/data";
-import { useBag } from "./store";
 
-const SEG = 260;
-const LEN = 18;
-const ribbonSpec = (i: number): SilkSpec => ({ base: weaveSilks[i].base, accent: weaveSilks[i].zari, zari: weaveSilks[i].zari, pattern: "butta", shape: "ribbon" });
+const ribbonSpec = (i: number): SilkSpec => ({
+  base: weaveSilks[i].base,
+  accent: weaveSilks[i].zari,
+  zari: weaveSilks[i].zari,
+  pattern: "butta",
+  shape: "ribbon",
+});
 
 export default function Weave() {
-  const { add } = useBag();
   const host = useRef<HTMLDivElement>(null);
   const section = useRef<HTMLElement>(null);
   const [picked, setPicked] = useState<number[]>([0, 2, 4]);
+  const [fallback, setFallback] = useState(false);
   const textures = useRef<SilkTextures[]>([]);
   const pickedRef = useRef(picked);
 
-  /* scene setup — once */
   useEffect(() => {
-    const el = host.current!;
-    const stage = createStage(el, { fov: 32, cam: [0, 0, 10], exposure: 1.1 });
-    const { scene, camera, renderer } = stage;
-    void camera;
-    void renderer;
+    const cap = probeWebGLCapabilities();
+    if (cap.tier === "fallback") {
+      setFallback(true);
+      return;
+    }
+
+    const el = host.current;
+    if (!el) return;
+
+    const SEG = cap.tier === "high" ? 240 : 140;
+    const LEN = 18;
+    const texW = cap.tier === "high" ? 1024 : 512;
+
+    let stage: ReturnType<typeof createStage>;
+    try {
+      stage = createStage(el, {
+        fov: 32,
+        cam: [0, 0, 10],
+        exposure: 1.08,
+        maxPixelRatio: cap.tier === "high" ? 1.5 : 1.0,
+        onContextLost: () => setFallback(true),
+      });
+    } catch {
+      setFallback(true);
+      return;
+    }
+
+    const { scene } = stage;
     const ribbons: { geo: THREE.BufferGeometry; pos: Float32Array }[] = [];
     textures.current = [];
+
     for (let r = 0; r < 3; r++) {
       const spec = ribbonSpec(pickedRef.current[r]);
-      const tex = silkTextures(spec, 1024, 128);
+      const tex = silkTextures(spec, texW, 128);
       [tex.map, tex.orm, tex.bump].forEach((t) => {
         t.wrapS = THREE.RepeatWrapping;
         t.repeat.set(4, 1);
@@ -58,9 +85,10 @@ export default function Weave() {
     const t0 = performance.now() / 1000;
     stage.start((_dt, now) => {
       const t = now - t0;
-      // scroll-driven: ribbons flow apart, then braid as the section reaches centre
-      const rect = section.current!.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, (window.innerHeight - rect.top) / (rect.height + window.innerHeight * 0.3)));
+      const rect = section.current?.getBoundingClientRect();
+      const p = rect
+        ? Math.min(1, Math.max(0, (window.innerHeight - rect.top) / (rect.height + window.innerHeight * 0.3)))
+        : 0.5;
       const target = Math.min(1, Math.max(0, (p - 0.3) / 0.35));
       braid += (target - braid) * 0.06;
       const b = braid * braid * (3 - 2 * braid);
@@ -69,26 +97,28 @@ export default function Weave() {
         for (let s = 0; s <= SEG; s++) {
           const u = s / SEG;
           const x = (u - 0.5) * LEN;
-          // flowing state
-          const fy = Math.sin(u * 5 + t * 0.7 + r * 1.7) * 0.55 + (r - 1) * 0.95;
-          const fz = Math.cos(u * 3.4 + t * 0.5 + r) * 0.6;
-          const fa = Math.sin(u * 4.2 + t * 0.9 + r * 2.1) * 1.1;
-          // braided state
-          const ph = u * Math.PI * 2 * 3.2 - t * 0.9 + (r * Math.PI * 2) / 3;
-          const by = Math.sin(ph) * 0.5;
-          const bz = Math.cos(ph) * 0.62;
+          const fy = Math.sin(u * 5 + t * 0.65 + r * 1.7) * 0.52 + (r - 1) * 0.9;
+          const fz = Math.cos(u * 3.4 + t * 0.48 + r) * 0.55;
+          const fa = Math.sin(u * 4.2 + t * 0.8 + r * 2.1) * 1.0;
+
+          const ph = u * Math.PI * 2 * 3.0 - t * 0.8 + (r * Math.PI * 2) / 3;
+          const by = Math.sin(ph) * 0.48;
+          const bz = Math.cos(ph) * 0.6;
           const ba = ph + Math.PI * 0.35;
+
           const cy = fy + (by - fy) * b;
           const cz = fz + (bz - fz) * b;
           const ang = fa + (ba - fa) * b;
           const hw = (0.48 + (0.32 - 0.48) * b) * (0.85 + 0.15 * Math.sin(u * 9 + r));
-          const dy = Math.cos(ang) * hw, dz = Math.sin(ang) * hw;
+          const dy = Math.cos(ang) * hw;
+          const dz = Math.sin(ang) * hw;
           pos.set([x, cy + dy, cz + dz, x, cy - dy, cz - dz], s * 6);
         }
         geo.attributes.position.needsUpdate = true;
         geo.computeVertexNormals();
       });
     });
+
     return () => {
       ribbons.forEach(({ geo }) => geo.dispose());
       textures.current.forEach((t) => t.dispose());
@@ -96,7 +126,6 @@ export default function Weave() {
     };
   }, []);
 
-  /* repaint ribbons when the chosen silks change */
   useEffect(() => {
     pickedRef.current = picked;
     textures.current.forEach((t, i) => repaintSilk(t, ribbonSpec(picked[i])));
@@ -109,48 +138,86 @@ export default function Weave() {
     });
 
   const total = picked.reduce((s, i) => s + weaveSilks[i].price, 0);
-  const name = picked.map((i) => weaveSilks[i].name.split(" ")[0]).join(" · ");
+  const name = picked.map((i) => weaveSilks[i].name).join(" · ");
 
   return (
     <section id="weave" ref={section} className="section weave">
       <div className="weave-top">
-        <span className="eyebrow">Seer Varisai</span>
-        <span className="weave-kicker">Any three silks, one set</span>
+        <span className="eyebrow">A Study in Chromatics &amp; Texture</span>
+        <span className="weave-kicker">Interactive 3D silk drape simulator · Explore harmonic pairings</span>
       </div>
       <h2 className="weave-title" data-reveal>
-        Three silks, <span className="grad-text">one weave.</span>
+        Three tones, <span className="grad-text">one harmonic weave.</span>
       </h2>
-      <div ref={host} className="weave-canvas" />
+
+      {fallback ? (
+        <div className="weave-fallback" aria-label={`Silk harmony palette: ${name}`}>
+          <svg viewBox="0 0 1200 280" preserveAspectRatio="none" className="weave-fallback-svg">
+            {picked.map((idx, row) => {
+              const s = weaveSilks[idx];
+              const y = 60 + row * 72;
+              return (
+                <g key={s.name}>
+                  <path
+                    d={`M 0 ${y} Q 300 ${y - 42}, 600 ${y} T 1200 ${y}`}
+                    stroke={s.base}
+                    strokeWidth="44"
+                    fill="none"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d={`M 0 ${y} Q 300 ${y - 42}, 600 ${y} T 1200 ${y}`}
+                    stroke={s.zari}
+                    strokeWidth="4"
+                    strokeDasharray="8 6"
+                    fill="none"
+                    opacity="0.75"
+                  />
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      ) : (
+        <div ref={host} className="weave-canvas" />
+      )}
+
       <div className="weave-bottom">
         <ul className="weave-list">
-          {picked.map((i, n) => (
-            <li key={n}>
-              <i style={{ background: weaveSilks[i].base }} /> {weaveSilks[i].name} <span>{inr(weaveSilks[i].price)}</span>
+          {picked.map((i) => (
+            <li key={weaveSilks[i].name}>
+              <i style={{ background: weaveSilks[i].base }} />
+              <span>{weaveSilks[i].name}</span>
+              <span className="weave-spec-price">{inr(weaveSilks[i].price)}</span>
             </li>
           ))}
         </ul>
+
         <div className="weave-pick">
-          <small>Choose a silk to braid in</small>
-          <div className="swatches">
+          <small>Select tones to explore warp-and-weft interplay</small>
+          <div className="swatches" role="group" aria-label="Silk palette swatches">
             {weaveSilks.map((s, i) => (
               <button
                 key={s.name}
+                type="button"
                 className={`swatch ${picked.includes(i) ? "on" : ""}`}
                 style={{ background: `radial-gradient(circle at 35% 30%, ${s.zari} 0 12%, ${s.base} 13%)` }}
                 onClick={() => pick(i)}
-                aria-label={s.name}
+                aria-label={`Select ${s.name}`}
+                aria-pressed={picked.includes(i)}
                 title={s.name}
               />
             ))}
           </div>
-          <span className="weave-name">{name} Braid</span>
+          <span className="weave-name">{name}</span>
         </div>
+
         <div className="weave-price">
-          <span className="gold-chip">Seer set</span>
-          <b>{inr(total)}</b>
-          <button className="btn btn-maroon" onClick={() => add(`${name} seer set`, total, 3)}>
-            Add to cart
-          </button>
+          <span className="gold-chip">Tonal Study</span>
+          <small className="weave-price-note">Indicative studio combination: {inr(total)}</small>
+          <a href="/shop" className="btn btn-maroon">
+            Browse Matching Archive
+          </a>
         </div>
       </div>
     </section>

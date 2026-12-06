@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "CommonJS",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "outDir": ".test-dist",
+    "rootDir": ".",
+    "noEmit": false
+  },
+  "include": [
+    "tests/**/*.ts",
+    "lib/currency.ts",
+    "lib/data.ts",
+    "lib/catalog/filter.ts",
+    "lib/shipping/pincode.ts",
+    "lib/security/**/*.ts",
+    "lib/payments/razorpay.ts",
+    "types/**/*.ts"
+  ]
+}

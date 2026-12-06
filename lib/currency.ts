@@ -1,70 +1,71 @@
-export type Currency = "INR" | "USD" | "GBP" | "AED";
+/**
+ * Pricing & Currency Presentation Utility
+ * ---------------------------------------------------------------------------
+ * Primary Currency: INR.
+ * International currencies are driven strictly by verified Shopify Markets
+ * localization prices (@inContext). Zero hardcoded FX multipliers are used.
+ */
 
-export interface CurrencyDetail {
-  code: Currency;
+export interface MarketCurrencyOption {
+  countryCode: string; // ISO 3166-1 alpha-2 e.g. IN, US, GB, AE
+  countryName: string;
+  currencyCode: string; // ISO 4217 e.g. INR, USD, GBP, AED
   symbol: string;
-  rate: number; // multiplier relative to 1 INR
-  label: string;
-  name: string;
-  flag: string;
 }
 
-export const CURRENCY_RATES: Record<Currency, CurrencyDetail> = {
-  INR: {
-    code: "INR",
-    symbol: "₹",
-    rate: 1.0,
-    label: "INR (₹)",
-    name: "Indian Rupee",
-    flag: "🇮🇳",
-  },
-  USD: {
-    code: "USD",
-    symbol: "$",
-    rate: 0.0118,
-    label: "USD ($)",
-    name: "US Dollar",
-    flag: "🇺🇸",
-  },
-  GBP: {
-    code: "GBP",
-    symbol: "£",
-    rate: 0.0094,
-    label: "GBP (£)",
-    name: "British Pound",
-    flag: "🇬🇧",
-  },
-  AED: {
-    code: "AED",
-    symbol: "AED ",
-    rate: 0.0433,
-    label: "AED (د.إ)",
-    name: "UAE Dirham",
-    flag: "🇦🇪",
-  },
+export const DEFAULT_MARKET: MarketCurrencyOption = {
+  countryCode: "IN",
+  countryName: "India",
+  currencyCode: "INR",
+  symbol: "₹",
+};
+
+const LOCALE_BY_CURRENCY: Record<string, string> = {
+  INR: "en-IN",
+  USD: "en-US",
+  GBP: "en-GB",
+  EUR: "en-IE",
+  AED: "en-AE",
+  SGD: "en-SG",
+  AUD: "en-AU",
+  CAD: "en-CA",
 };
 
 /**
- * Formats an amount in INR following the official Indian numbering system (e.g. ₹1,25,000).
+ * Formats an INR base amount cleanly using the official Indian numbering system (e.g. ₹1,25,000).
  */
 export function formatINR(amount: number, showDecimals = false): string {
-  const formatted = amount.toLocaleString("en-IN", {
+  const safe = Number.isFinite(amount) ? amount : 0;
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
     minimumFractionDigits: showDecimals ? 2 : 0,
     maximumFractionDigits: showDecimals ? 2 : 0,
-  });
-  return `₹${formatted}`;
+  }).format(safe);
 }
 
 /**
- * Formats an INR base amount into the target currency.
+ * Formats a verified Shopify Money amount using the native locale of its currencyCode.
+ * Does NOT apply arbitrary client-side exchange rate conversion.
  */
-export function formatCurrency(amountInINR: number, targetCurrency: Currency = "INR"): string {
-  const config = CURRENCY_RATES[targetCurrency] || CURRENCY_RATES.INR;
-  if (targetCurrency === "INR") {
-    return formatINR(amountInINR);
+export function formatMoney(
+  amount: number | string,
+  currencyCode = "INR",
+  showDecimals = false
+): string {
+  const numeric = typeof amount === "string" ? parseFloat(amount) : amount;
+  const safe = Number.isFinite(numeric) ? numeric : 0;
+  const code = (currencyCode || "INR").toUpperCase();
+  const locale = LOCALE_BY_CURRENCY[code] || "en-US";
+
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency: code,
+      minimumFractionDigits: showDecimals ? 2 : code === "INR" ? 0 : 2,
+      maximumFractionDigits: showDecimals ? 2 : code === "INR" ? 0 : 2,
+    }).format(safe);
+  } catch {
+    return `${code} ${safe.toLocaleString("en-IN")}`;
   }
-
-  const converted = Math.round(amountInINR * config.rate);
-  return `${config.symbol}${converted.toLocaleString("en-US")}`;
 }
-

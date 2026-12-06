@@ -1,69 +1,144 @@
 "use client";
-import { useState } from "react";
-import { CatalogProduct } from "@/lib/data";
-import { useBag } from "@/components/store";
-import { Bag, Heart, Shield, Sparkles, Truck, Check, ArrowR } from "@/components/Icons";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { CatalogProduct } from "@/lib/data";
+import { useBag } from "@/components/store";
+import { Bag, Heart, Shield, Sparkles, Truck, ArrowR } from "@/components/Icons";
+import Art from "@/components/Art";
+import ProductCard from "@/components/ProductCard";
 
-export default function ProductDetailView({ product }: { product: CatalogProduct }) {
+export default function ProductDetailView({
+  product,
+  related = [],
+}: {
+  product: CatalogProduct;
+  related?: CatalogProduct[];
+}) {
   const { add, formatPrice, liked, toggleLike, openCart } = useBag();
+  const router = useRouter();
   const isLiked = liked.has(product.handle);
 
-  const [selectedBlouse, setSelectedBlouse] = useState("unstitched");
+  const [selectedImageIdx, setSelectedImageIdx] = useState(0);
+  const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const [quantity, setQuantity] = useState(1);
+  const [selectedBlouse, setSelectedBlouse] = useState<"unstitched" | "tailored">("unstitched");
   const [selectedSize, setSelectedSize] = useState("38");
-  const [activeTab, setActiveTab] = useState<"specs" | "authenticity" | "shipping" | "care">("specs");
+  const [activeTab, setActiveTab] = useState<"specs" | "verification" | "shipping" | "care">("specs");
   const [added, setAdded] = useState(false);
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleAddToCart = () => {
-    add(product.name, product.price, 1, {
+  useEffect(() => {
+    return () => {
+      if (addedTimer.current) clearTimeout(addedTimer.current);
+    };
+  }, []);
+
+  const activeVariant = product.variants[selectedVariantIdx] || product.variants[0];
+  const displayPrice = activeVariant?.price ?? product.price;
+  const displayCurrency = activeVariant?.currencyCode ?? product.currencyCode;
+  const maxStock = activeVariant?.quantityAvailable ?? product.quantityAvailable ?? null;
+  const inStock =
+    (activeVariant ? activeVariant.availableForSale : product.availableForSale) &&
+    (maxStock === null || maxStock > 0);
+  const activeImg = product.images[selectedImageIdx];
+
+  const handleAddToBag = async (redirectCheckout = false) => {
+    if (!inStock) return;
+    const res = await add(product.name, displayPrice, quantity, {
       id: product.handle,
+      handle: product.handle,
+      variantId: activeVariant?.id,
       type: product.category,
       color: product.colors[0],
-      size: selectedBlouse !== "unstitched" ? `Stitched (${selectedSize})` : "Unstitched Fabric",
+      image: product.images[0]?.url,
+      isSpecimen: product.isSpecimen,
+      availableForSale: inStock,
+      maxQuantity: maxStock,
+      currencyCode: displayCurrency,
+      size:
+        selectedBlouse === "tailored"
+          ? `Tailoring Note: Bust ${selectedSize}"`
+          : "Unstitched",
     });
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
-    openCart();
-  };
+    if (!res.ok) return;
 
-  const whatsappMsg = encodeURIComponent(
-    `Hello SUTRÉA Concierge, I am interested in acquiring the "${product.name}" (${formatPrice(product.price)}). Could you share a high-definition video of the drape and pallu?`
-  );
+    setAdded(true);
+    if (addedTimer.current) clearTimeout(addedTimer.current);
+    addedTimer.current = setTimeout(() => setAdded(false), 1800);
+    if (redirectCheckout) {
+      router.push("/checkout");
+    } else {
+      openCart();
+    }
+  };
 
   return (
     <div className="pdp-container">
       {/* Breadcrumbs */}
-      <nav className="pdp-breadcrumbs">
+      <nav className="pdp-breadcrumbs" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
-        <span>/</span>
-        <Link href="/shop">Boutique</Link>
-        <span>/</span>
+        <span aria-hidden="true">/</span>
+        <Link href="/shop">Shop</Link>
+        <span aria-hidden="true">/</span>
         <span className="current">{product.name}</span>
       </nav>
 
       <div className="pdp-layout">
-        {/* Left: Visual Presentation & Fabric Swatch */}
+        {/* Left: Real SKU Gallery OR Transparent Specimen Diagram */}
         <div className="pdp-visual-column">
           <div className="pdp-hero-swatch" style={{ background: product.colors[0] }}>
-            <div
-              className="pdp-swatch-gradient"
-              style={{
-                background: `linear-gradient(135deg, ${product.colors[0]} 0%, ${product.colors[1]} 55%, ${product.colors[2]} 100%)`,
-              }}
-            />
-            <div className="pdp-zari-frame" style={{ borderColor: product.colors[2] }} />
-            <div className="pdp-visual-overlay">
-              <span className="pdp-swatch-crest">⚜</span>
-              <span className="pdp-pattern-pill">{product.pattern.toUpperCase()} WEAVE</span>
-            </div>
+            {activeImg ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={activeImg.url}
+                alt={activeImg.altText}
+                className="pdp-real-photo"
+              />
+            ) : (
+              <div className="pdp-specimen-art-wrap">
+                <Art
+                  spec={{
+                    kind: product.category.includes("Blouse")
+                      ? "blouse-half"
+                      : product.category.includes("Half")
+                        ? "halfsaree"
+                        : "saree",
+                    colors: product.colors,
+                    pattern: product.pattern,
+                  }}
+                />
+                <span className="pdp-specimen-label">
+                  Staging Specimen Study · Upload SKU photographs via Shopify Admin
+                </span>
+              </div>
+            )}
           </div>
 
+          {product.images.length > 1 && (
+            <div className="pdp-thumbs" role="list" aria-label="Product gallery views">
+              {product.images.map((img, i) => (
+                <button
+                  key={img.url}
+                  type="button"
+                  role="listitem"
+                  onClick={() => setSelectedImageIdx(i)}
+                  className={`pdp-thumb-btn ${selectedImageIdx === i ? "active" : ""}`}
+                  aria-label={`View angle ${i + 1}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={img.url} alt={img.altText} />
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="pdp-swatch-palette">
-            <span className="palette-label">Weft & Warp Color Palette:</span>
+            <span className="palette-label">Tonal Palette: {product.colourFamily}</span>
             <div className="palette-dots">
-              <div className="palette-dot" style={{ background: product.colors[0] }} title="Body Silk" />
-              <div className="palette-dot" style={{ background: product.colors[1] }} title="Pallu / Accent" />
-              <div className="palette-dot" style={{ background: product.colors[2] }} title="Metallic Zari" />
+              <div className="palette-dot" style={{ background: product.colors[0] }} title="Body Colour" />
+              <div className="palette-dot" style={{ background: product.colors[1] }} title="Border Accent" />
+              <div className="palette-dot" style={{ background: product.colors[2] }} title="Zari Trim" />
             </div>
           </div>
 
@@ -71,36 +146,74 @@ export default function ProductDetailView({ product }: { product: CatalogProduct
             <div className="assurance-item">
               <Shield size={18} className="gold" />
               <div>
-                <strong>Silk Mark India Authorized Seal</strong>
-                <span>100% Guaranteed pure natural mulberry silk</span>
+                <strong>Verified Product Records</strong>
+                <span>
+                  {product.silkMarkNumber
+                    ? `Certification Reference: ${product.silkMarkNumber}`
+                    : "Material certifications publish exclusively when verified on the Shopify SKU."}
+                </span>
               </div>
             </div>
             <div className="assurance-item">
               <Truck size={18} className="gold" />
               <div>
-                <strong>Complimentary Express Air Dispatch</strong>
-                <span>Fully insured transit across India & worldwide</span>
+                <strong>Domestic &amp; Global Shipping</strong>
+                <span>Exact shipping fees, duties, and delivery estimates calculate at checkout.</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Right: Purchasing Details & Tailoring */}
+        {/* Right: Product Specifications, Variant & Checkout Actions */}
         <div className="pdp-info-column">
-          <span className="eyebrow">SUTRÉA HEIRLOOM MASTERPIECE</span>
+          <span className="eyebrow">
+            {product.isSpecimen ? "ARCHIVE SPECIMEN · PREVIEW" : `NEIYALI · ${product.category.toUpperCase()}`}
+          </span>
           <h1 className="pdp-title">{product.name}</h1>
+
           <div className="pdp-price-row">
-            <span className="pdp-price">{formatPrice(product.price)}</span>
-            <span className="pdp-tax-note">(Inclusive of all statutory GST & insured domestic air shipping)</span>
+            <span className="pdp-price">{formatPrice(displayPrice, displayCurrency)}</span>
+            <span className="pdp-tax-note">
+              {!inStock
+                ? "Currently Out of Stock"
+                : typeof maxStock === "number" && maxStock <= 5
+                  ? `Only ${maxStock} left in atelier · Taxes & shipping confirmed at checkout`
+                  : "Available to bag · Taxes & shipping confirmed at checkout"}
+            </span>
           </div>
 
           <p className="pdp-description">{product.description}</p>
 
-          {/* Tailoring & Customization */}
+          {/* Shopify Variants if multiple */}
+          {product.variants.length > 1 && (
+            <div className="pdp-customization-section">
+              <h4 className="custom-heading">Select Edition / Variant</h4>
+              <div className="size-pill-row">
+                {product.variants.map((v, idx) => (
+                  <button
+                    key={v.id}
+                    type="button"
+                    disabled={!v.availableForSale}
+                    onClick={() => {
+                      setSelectedVariantIdx(idx);
+                      setQuantity(1);
+                    }}
+                    className={`variant-pill ${selectedVariantIdx === idx ? "on" : ""}`}
+                  >
+                    {v.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Blouse / Tailoring Preferences */}
           <div className="pdp-customization-section">
-            <h4 className="custom-heading">Blouse Tailoring Customization</h4>
+            <h4 className="custom-heading">Blouse Preference</h4>
             <div className="tailor-options">
-              <label className={`tailor-option-card ${selectedBlouse === "unstitched" ? "selected" : ""}`}>
+              <label
+                className={`tailor-option-card ${selectedBlouse === "unstitched" ? "selected" : ""}`}
+              >
                 <input
                   type="radio"
                   name="blouse"
@@ -108,12 +221,14 @@ export default function ProductDetailView({ product }: { product: CatalogProduct
                   onChange={() => setSelectedBlouse("unstitched")}
                 />
                 <div>
-                  <strong>Unstitched Silk Blouse Piece (Included)</strong>
-                  <span>Standard 80cm matching unstitched blouse fabric</span>
+                  <strong>Standard / Unstitched Blouse</strong>
+                  <span>{product.blouseInfo}</span>
                 </div>
               </label>
 
-              <label className={`tailor-option-card ${selectedBlouse === "tailored" ? "selected" : ""}`}>
+              <label
+                className={`tailor-option-card ${selectedBlouse === "tailored" ? "selected" : ""}`}
+              >
                 <input
                   type="radio"
                   name="blouse"
@@ -121,15 +236,15 @@ export default function ProductDetailView({ product }: { product: CatalogProduct
                   onChange={() => setSelectedBlouse("tailored")}
                 />
                 <div>
-                  <strong>Master Tailored with Cotton Lining (+3 Days)</strong>
-                  <span>Padded lining with hand-finished piping & dori</span>
+                  <strong>Include Bust Size Note for Concierge Follow-Up</strong>
+                  <span>Attaches sizing preference as an order line-item attribute</span>
                 </div>
               </label>
             </div>
 
             {selectedBlouse === "tailored" && (
               <div className="size-selector-panel">
-                <span className="size-label">Select Standard Bust Size:</span>
+                <span className="size-label">Reference Size:</span>
                 <div className="size-pill-row">
                   {["34", "36", "38", "40", "42"].map((sz) => (
                     <button
@@ -146,86 +261,159 @@ export default function ProductDetailView({ product }: { product: CatalogProduct
             )}
           </div>
 
-          {/* CTA Actions */}
+          {/* Quantity & Primary Actions */}
           <div className="pdp-actions-row">
+            <div className="qty-control" aria-label="Select quantity">
+              <button
+                type="button"
+                className="qty-btn"
+                disabled={!inStock || quantity <= 1}
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                aria-label="Decrease quantity"
+              >
+                -
+              </button>
+              <span className="qty-val">{quantity}</span>
+              <button
+                type="button"
+                className="qty-btn"
+                disabled={!inStock || (typeof maxStock === "number" && quantity >= maxStock) || quantity >= 20}
+                onClick={() =>
+                  setQuantity((q) =>
+                    typeof maxStock === "number" ? Math.min(maxStock, q + 1) : Math.min(20, q + 1)
+                  )
+                }
+                aria-label="Increase quantity"
+              >
+                +
+              </button>
+            </div>
             <button
-              onClick={handleAddToCart}
+              type="button"
+              disabled={!inStock}
+              onClick={() => handleAddToBag(false)}
               className="btn btn-maroon btn-lg pdp-buy-btn"
             >
               <Bag size={18} />
-              <span>{added ? "Added to Heirloom Bag ✓" : "Acquire This Weave"}</span>
-              <span className="btn-dot"><ArrowR size={15} /></span>
+              <span>
+                {!inStock
+                  ? "Out of Stock"
+                  : added
+                    ? "Added to Bag ✓"
+                    : "Add to Bag"}
+              </span>
+              <span className="btn-dot">
+                <ArrowR size={15} />
+              </span>
             </button>
 
             <button
+              type="button"
+              disabled={!inStock}
+              onClick={() => handleAddToBag(true)}
+              className="btn btn-white btn-lg"
+            >
+              Buy Now
+            </button>
+
+            <button
+              type="button"
               onClick={() => toggleLike(product.handle)}
               className={`pdp-heart-btn ${isLiked ? "liked" : ""}`}
-              aria-label="Save to wishlist"
-              title={isLiked ? "Saved in Wishlist" : "Save to Wishlist"}
+              aria-label={isLiked ? "Remove from wishlist" : "Save to wishlist"}
+              aria-pressed={isLiked}
             >
-              <Heart size={20} />
+              <Heart size={20} filled={isLiked} />
             </button>
           </div>
 
-          {/* Live Concierge Deep-link */}
-          <a
-            href={`https://wa.me/919840012345?text=${whatsappMsg}`}
-            target="_blank"
-            rel="noreferrer"
-            className="pdp-concierge-link"
-          >
+          <Link href="/policies/contact" className="pdp-concierge-link">
             <Sparkles size={16} />
-            <span>Consult Master Draper on WhatsApp Live Video →</span>
-          </a>
+            <span>Request Detailed Loom &amp; Material Inquiry →</span>
+          </Link>
 
-          {/* Detail Tabs */}
+          {/* Specification Tabs */}
           <div className="pdp-tabs">
-            <div className="pdp-tab-headers">
+            <div className="pdp-tab-headers" role="tablist">
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "specs"}
                 className={`tab-btn ${activeTab === "specs" ? "active" : ""}`}
                 onClick={() => setActiveTab("specs")}
               >
                 Specifications
               </button>
               <button
-                className={`tab-btn ${activeTab === "authenticity" ? "active" : ""}`}
-                onClick={() => setActiveTab("authenticity")}
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "verification"}
+                className={`tab-btn ${activeTab === "verification" ? "active" : ""}`}
+                onClick={() => setActiveTab("verification")}
               >
-                Silk Mark Authenticity
+                Material Verification
               </button>
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "shipping"}
                 className={`tab-btn ${activeTab === "shipping" ? "active" : ""}`}
                 onClick={() => setActiveTab("shipping")}
               >
-                Air Delivery &amp; Returns
+                Shipping &amp; Returns
               </button>
               <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "care"}
                 className={`tab-btn ${activeTab === "care" ? "active" : ""}`}
                 onClick={() => setActiveTab("care")}
               >
-                Care Guide
+                Care
               </button>
             </div>
 
             <div className="pdp-tab-content">
               {activeTab === "specs" && (
                 <div className="tab-pane">
-                  <div className="spec-row"><span>Weave Method:</span> <strong>Traditional Pit-Loom Korvai Interlocking</strong></div>
-                  <div className="spec-row"><span>Fabric:</span> <strong>{product.fabric}</strong></div>
-                  <div className="spec-row"><span>Zari Metallurgy:</span> <strong>{product.zari}</strong></div>
-                  <div className="spec-row"><span>Origin:</span> <strong>{product.origin}</strong></div>
-                  <div className="spec-row"><span>Dimensions:</span> <strong>6.2 Meters (including 80cm blouse)</strong></div>
-                  <div className="spec-row"><span>Weight:</span> <strong>Approximately 750g – 850g</strong></div>
+                  <div className="spec-row">
+                    <span>Weave / Silhouette:</span>
+                    <strong>{product.weave}</strong>
+                  </div>
+                  <div className="spec-row">
+                    <span>Material Composition:</span>
+                    <strong>{product.fabric}</strong>
+                  </div>
+                  <div className="spec-row">
+                    <span>Border &amp; Zari:</span>
+                    <strong>{product.zari}</strong>
+                  </div>
+                  <div className="spec-row">
+                    <span>Blouse Details:</span>
+                    <strong>{product.blouseInfo}</strong>
+                  </div>
+                  <div className="spec-row">
+                    <span>Measurements:</span>
+                    <strong>{product.measurements}</strong>
+                  </div>
+                  <div className="spec-row">
+                    <span>Verified Origin:</span>
+                    <strong>
+                      {product.verifiedOrigin || "Published upon SKU verification"}
+                    </strong>
+                  </div>
                 </div>
               )}
 
-              {activeTab === "authenticity" && (
+              {activeTab === "verification" && (
                 <div className="tab-pane">
                   <p>
-                    Every SUTRÉA saree ships with an official <strong>Silk Mark India</strong> security tag with an authorized QR code issued by the Silk Mark Organisation of India (SMOI).
+                    NEIYALI strictly distinguishes verified credentials from catalog specimen notes. Certification numbers (such as Silk Mark or GI tags) display only when authenticated in Shopify Admin product metafields.
                   </p>
                   <p>
-                    Our master pit looms never blend synthetic fibers. The metallic threads are crafted with silver cores and genuine 24-karat gold electroplating.
+                    {product.silkMarkNumber
+                      ? `Registered Silk Mark ID: ${product.silkMarkNumber}`
+                      : "Current status: Pending seller-supplied certification records."}
                   </p>
                 </div>
               )}
@@ -233,24 +421,20 @@ export default function ProductDetailView({ product }: { product: CatalogProduct
               {activeTab === "shipping" && (
                 <div className="tab-pane">
                   <p>
-                    <strong>Domestic India:</strong> Ready-to-ship orders dispatch in 24–48 hours via Blue Dart Air (2–3 business days transit). 100% insured against loss.
+                    Domestic Indian orders and international destinations are routed via carrier services configured at checkout. Exact transit windows, courier options, and regional taxes/duties calculate transparently prior to payment.
                   </p>
                   <p>
-                    <strong>Worldwide:</strong> Express delivery to the US, UK, UAE, and Singapore via DHL Express (4–7 business days).
-                  </p>
-                  <p>
-                    <strong>7-Day Returns:</strong> If you are not enchanted by the drape, request a complimentary exchange within 7 days of delivery.
+                    See full <Link href="/policies/shipping" className="inline-link">Shipping Policy</Link> and{" "}
+                    <Link href="/policies/returns" className="inline-link">Return Policy</Link>.
                   </p>
                 </div>
               )}
 
               {activeTab === "care" && (
                 <div className="tab-pane">
+                  <p>{product.careInstructions}</p>
                   <p>
-                    • Professional hydrocarbon dry clean only.<br />
-                    • Store inside unbleached muslin/cotton covers.<br />
-                    • Unfold and rotate crease lines every 4 to 6 months.<br />
-                    • Never apply perfumes directly onto pure gold zari.
+                    Visit the <Link href="/care" className="inline-link">Silk Conservation Guide</Link> for long-term storage practices.
                   </p>
                 </div>
               )}
@@ -258,6 +442,19 @@ export default function ProductDetailView({ product }: { product: CatalogProduct
           </div>
         </div>
       </div>
+
+      {/* Related Products */}
+      {related.length > 0 && (
+        <section className="pdp-related" aria-labelledby="related-heading">
+          <span className="eyebrow">Continue Exploring</span>
+          <h2 id="related-heading">Related Silhouettes</h2>
+          <div className="catalog-grid">
+            {related.map((rel) => (
+              <ProductCard key={rel.handle} item={rel} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

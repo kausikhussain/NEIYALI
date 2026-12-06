@@ -12,10 +12,10 @@ export type SilkSpec = { base: string; accent: string; zari: string; pattern: Pa
 type Mode = "color" | "orm" | "bump";
 type Ctx = CanvasRenderingContext2D;
 
-const ORM_SILK = "rgb(0,118,0)";
-const ORM_ZARI = "rgb(0,64,235)";
-const BUMP_SILK = "#6e6e6e";
-const BUMP_ZARI = "#c8c8c8";
+const ORM_SILK = "rgb(0,146,0)";
+const ORM_ZARI = "rgb(0,56,238)";
+const BUMP_SILK = "#707070";
+const BUMP_ZARI = "#cccbc8";
 
 const hex = (h: string) => {
   const n = parseInt(h.slice(1), 16);
@@ -311,7 +311,7 @@ export function repaintSilk(t: SilkTextures, spec: SilkSpec) {
   t.map.needsUpdate = t.orm.needsUpdate = t.bump.needsUpdate = true;
 }
 
-export function silkMaterial(t: SilkTextures, spec: SilkSpec, sheenMix = spec.shape === "curtain" ? 0.18 : 0.4) {
+export function silkMaterial(t: SilkTextures, spec: SilkSpec, sheenMix = spec.shape === "curtain" ? 0.22 : 0.38) {
   const m = new THREE.MeshPhysicalMaterial({
     map: t.map,
     roughnessMap: t.orm,
@@ -319,13 +319,17 @@ export function silkMaterial(t: SilkTextures, spec: SilkSpec, sheenMix = spec.sh
     roughness: 1,
     metalness: 1,
     bumpMap: t.bump,
-    bumpScale: 1.4,
+    bumpScale: 1.15,
+    anisotropy: 0.72,
+    anisotropyRotation: Math.PI / 2,
+    iridescence: spec.shape === "curtain" ? 0.14 : 0.28,
+    iridescenceIOR: 1.38,
     ...(t.alpha ? { alphaMap: t.alpha, alphaTest: 0.5 } : {}),
     side: THREE.DoubleSide,
     sheen: 1,
-    sheenRoughness: 0.32,
-    sheenColor: new THREE.Color(mix(spec.base, "#ffffff", sheenMix)),
-    envMapIntensity: 1.1,
+    sheenRoughness: 0.44,
+    sheenColor: new THREE.Color(mix(spec.accent || spec.base, "#fbf8f3", sheenMix)),
+    envMapIntensity: 1.05,
   });
   return m;
 }

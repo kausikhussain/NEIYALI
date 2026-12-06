@@ -1,7 +1,9 @@
 node_modules
 .next
 out
+.test-dist
 *.tsbuildinfo
 .env*
+!.env.example
 .DS_Store
 npm-debug.log*

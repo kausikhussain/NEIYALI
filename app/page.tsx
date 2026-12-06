@@ -1,48 +1,33 @@
-import { BagProvider } from "@/components/store";
-import Intro from "@/components/Intro";
-import SmoothScroll from "@/components/SmoothScroll";
-import Navbar from "@/components/Navbar";
+import StoreShell from "@/components/StoreShell";
 import Hero from "@/components/Hero";
-import Ticker from "@/components/Ticker";
-import SixMoods from "@/components/SixMoods";
-import TryTheLook from "@/components/TryTheLook";
-import PickASilk from "@/components/PickASilk";
+import EditorialStory from "@/components/EditorialStory";
+import CollectionsShowcase from "@/components/CollectionsShowcase";
 import TheRack from "@/components/TheRack";
-import MuseFilm from "@/components/MuseFilm";
-import MuseReels from "@/components/MuseReels";
-import Bridal from "@/components/Bridal";
+import FeaturedArchive from "@/components/FeaturedArchive";
+import CraftSection from "@/components/CraftSection";
 import Weave from "@/components/Weave";
-import Footer from "@/components/Footer";
-import CartDrawer from "@/components/CartDrawer";
-import WishlistDrawer from "@/components/WishlistDrawer";
-import CheckoutModal from "@/components/CheckoutModal";
-import VideoConciergeModal from "@/components/VideoConciergeModal";
-import FloatingConcierge from "@/components/FloatingConcierge";
+import PhilosophySection from "@/components/PhilosophySection";
+import { getCatalogProducts } from "@/lib/catalog/service";
+import { getRequestMarketCountry } from "@/lib/shopify/market";
 
-export default function Page() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const country = await getRequestMarketCountry();
+  const { products, source } = await getCatalogProducts(country);
+
   return (
-    <BagProvider>
-      <SmoothScroll />
-      <Intro />
-      <Navbar />
+    <StoreShell withIntro>
       <main>
         <Hero />
-        <SixMoods />
-        <TryTheLook />
-        <PickASilk />
+        <EditorialStory />
+        <CollectionsShowcase />
         <TheRack />
-        <MuseFilm />
-        <MuseReels />
-        <Bridal />
+        <FeaturedArchive products={products} source={source} />
+        <CraftSection />
         <Weave />
+        <PhilosophySection />
       </main>
-      <Footer />
-      <Ticker />
-      <CartDrawer />
-      <WishlistDrawer />
-      <CheckoutModal />
-      <VideoConciergeModal />
-      <FloatingConcierge />
-    </BagProvider>
+    </StoreShell>
   );
 }

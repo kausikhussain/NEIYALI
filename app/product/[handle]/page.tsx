@@ -1,85 +1,84 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import Ticker from "@/components/Ticker";
-import CartDrawer from "@/components/CartDrawer";
-import WishlistDrawer from "@/components/WishlistDrawer";
-import CheckoutModal from "@/components/CheckoutModal";
-import VideoConciergeModal from "@/components/VideoConciergeModal";
-import FloatingConcierge from "@/components/FloatingConcierge";
+import StoreShell from "@/components/StoreShell";
 import ProductDetailView from "@/components/ProductDetailView";
-import { BagProvider } from "@/components/store";
-import { getAllProducts, getProductByHandle } from "@/lib/data";
-import { generateProductSchema } from "@/lib/seo/schema";
+import { getCatalogProductByHandle, getCatalogProducts } from "@/lib/catalog/service";
+import { getRequestMarketCountry } from "@/lib/shopify/market";
+import { generateBreadcrumbSchema, generateProductSchema } from "@/lib/seo/schema";
 
 type Props = {
   params: Promise<{ handle: string }>;
 };
 
-export async function generateStaticParams() {
-  const products = getAllProducts();
-  return products.map((p) => ({
-    handle: p.handle,
-  }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { handle } = await params;
-  const product = getProductByHandle(handle);
+  const { product } = await getCatalogProductByHandle(handle, "IN");
 
   if (!product) {
-    return {
-      title: "Heirloom Not Found · SUTRÉA",
-    };
+    return { title: "Piece Not Found" };
   }
 
   return {
-    title: `${product.name} · SUTRÉA Flagship`,
+    title: product.name,
     description: product.description,
+    alternates: { canonical: `/product/${product.handle}` },
     openGraph: {
-      title: `${product.name} · SUTRÉA`,
+      title: `${product.name} · NEIYALI`,
       description: product.description,
-      url: `https://sutrea.com/product/${product.handle}`,
-      siteName: "SUTRÉA Heritage Silk",
-      type: "website",
+      ...(product.images[0] ? { images: [{ url: product.images[0].url }] } : {}),
     },
   };
 }
 
 export default async function ProductPage({ params }: Props) {
   const { handle } = await params;
-  const product = getProductByHandle(handle);
+  const country = await getRequestMarketCountry();
+  const [{ product }, { products: allProducts }] = await Promise.all([
+    getCatalogProductByHandle(handle, country),
+    getCatalogProducts(country),
+  ]);
 
   if (!product) {
     notFound();
   }
 
-  const jsonLd = generateProductSchema({
+  const related = allProducts
+    .filter((p) => p.handle !== product.handle)
+    .slice(0, 4);
+
+  const productSchema = generateProductSchema({
     title: product.name,
+    handle: product.handle,
     description: product.description,
-    sku: `STR-${product.handle.toUpperCase()}`,
+    sku: `NEY-${product.handle.toUpperCase()}`,
     price: product.price,
-    inStock: true,
+    currencyCode: product.currencyCode,
+    imageUrl: product.images[0]?.url,
+    inStock: product.availableForSale,
+    verifiedOrigin: product.verifiedOrigin,
   });
 
+  const breadcrumbSchema = generateBreadcrumbSchema([
+    { name: "Home", path: "/" },
+    { name: "Shop", path: "/shop" },
+    { name: product.name, path: `/product/${product.handle}` },
+  ]);
+
   return (
-    <BagProvider>
+    <StoreShell>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
       />
-      <Navbar />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }}
+      />
       <main className="section pdp-main">
-        <ProductDetailView product={product} />
+        <ProductDetailView product={product} related={related} />
       </main>
-      <Footer />
-      <Ticker />
-      <CartDrawer />
-      <WishlistDrawer />
-      <CheckoutModal />
-      <VideoConciergeModal />
-      <FloatingConcierge />
-    </BagProvider>
+    </StoreShell>
   );
 }

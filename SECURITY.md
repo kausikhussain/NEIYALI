@@ -1,24 +1,8 @@
-# SUTRÉA · Security Architecture & Verification Protocols
+# NEIYALI · Security Architecture
 
----
-
-## 1. Zero Secret Exposure Guarantee
-
-- **Client Bundle Isolation:** Only variables explicitly prefixed with `NEXT_PUBLIC_` are bundled into browser JavaScript. All administrative credentials (`SHOPIFY_ADMIN_ACCESS_TOKEN`, `SHOPIFY_WEBHOOK_SECRET`, `RAZORPAY_KEY_SECRET`) remain strictly confined to server-side Edge runtimes.
-- **Git Shield:** `.gitignore` explicitly prevents staging or committing `.env`, `.env.local`, `.env.production`, or private customer datasets.
-
----
-
-## 2. Webhook Tamper & Replay Protection
-
-To prevent forged order confirmations or replay attacks:
-1. **Raw Body Inspection:** The cryptographic hash is computed directly against the unmodified UTF-8 request stream before JSON deserialization.
-2. **Timing-Safe Equality:** Hashes are evaluated using `crypto.timingSafeEqual` to eliminate side-channel timing analysis attacks.
-3. **Delivery Deduplication:** The incoming `x-shopify-delivery-id` header is tracked in an LRU memory buffer to prevent duplicate event execution.
-
----
-
-## 3. PCI-DSS Compliance & Card Data Handling
-
-SUTRÉA does not touch, transmit, or store credit card numbers, CVVs, or bank login credentials. Payment collection is delegated entirely to certified PCI-DSS Level 1 compliant gateway handoffs (Shopify Checkout / Razorpay / Cashfree).
-
+1. **Secret Isolation:** Server secrets (`SHOPIFY_ADMIN_ACCESS_TOKEN`, `SHOPIFY_WEBHOOK_SECRET`, `RAZORPAY_KEY_SECRET`, `RESEND_API_KEY`, `SHIPROCKET_PASSWORD`) never use `NEXT_PUBLIC_` prefixes and execute solely inside Next.js API Route Handlers.
+2. **Fail-Closed Webhooks:** `/api/webhooks/shopify` strictly rejects requests when `SHOPIFY_WEBHOOK_SECRET` is unset (`HTTP 503`) or signature mismatches (`HTTP 401`) using constant-time comparison (`crypto.timingSafeEqual`).
+3. **Server-Authoritative Pricing & Payment Verification:** `/api/payments/razorpay/order` computes totals exclusively from server Shopify Cart records; never trusts client prices or simulates payment success.
+4. **Session Cookie Hygiene:** Cart and customer auth tokens store inside `httpOnly`, `SameSite=Lax`, `Secure` (in production) cookies.
+5. **Input Validation & Sanitization:** All incoming payloads validate via `lib/security/validate.ts`; merchant HTML policies pass through `sanitizePolicyHtml()` before rendering.
+6. **Abuse Protection & HTTP Security Headers:** Public endpoints enforce sliding-window rate limiting (`lib/security/rate-limit.ts`), and `next.config.mjs` attaches `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, and `Permissions-Policy`.

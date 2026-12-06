@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Cloth } from "./cloth";
 import { silkMaterial, silkTextures, type SilkShape, type SilkSpec, type SilkTextures } from "./texture";
-import type { Colors, Pattern } from "@/lib/data";
+import type { Colors, Pattern, RackItem } from "@/lib/data";
 
 /* A garment hanging on a wooden hanger. Local origin = top of the hook (where it meets the rod). */
 
@@ -30,7 +30,20 @@ const hangerParts = () => {
   return shared;
 };
 
+export function clearHangerCache() {
+  shared = null;
+}
+
 export type GarmentKind = "saree" | "halfsaree" | "blouse-full" | "blouse-half";
+
+export const kindOf = (r: RackItem): GarmentKind =>
+  r.cat === "silk"
+    ? "saree"
+    : r.cat === "half"
+      ? "halfsaree"
+      : r.cat === "full"
+        ? "blouse-full"
+        : "blouse-half";
 const dims: Record<GarmentKind, { w: number; h: number; pleats: number }> = {
   saree: { w: 0.8, h: 1.42, pleats: 6 },
   halfsaree: { w: 0.86, h: 1.3, pleats: 7 },
@@ -49,10 +62,18 @@ export class Garment {
   turbulence = 0.6;
   seed = Math.random() * 100;
 
-  constructor(kind: GarmentKind, colors: Colors, pattern: Pattern, res: [number, number] = [14, 22], texRes: [number, number] = [384, 576]) {
+  constructor(
+    public kind: GarmentKind,
+    colors: Colors,
+    pattern: Pattern,
+    res: [number, number] = [14, 22],
+    texRes: [number, number] = [384, 576],
+    castShadow = false
+  ) {
     const parts = hangerParts();
     const bar = new THREE.Mesh(parts.bar, parts.wood);
     const hook = new THREE.Mesh(parts.hook, parts.chrome);
+    bar.castShadow = castShadow;
     this.group.add(bar, hook);
 
     const spec: SilkSpec = { base: colors[0], accent: colors[1], zari: colors[2], pattern, shape: kind as SilkShape };
@@ -68,6 +89,7 @@ export class Garment {
       const z = 0.03 + Math.sin(u * Math.PI * pleats + 0.7) * 0.055 * (0.35 + v);
       return [x, y, z];
     });
+    this.cloth.damping = 0.985;
     this.cloth.pinRow(0);
 
     this.geo = new THREE.PlaneGeometry(1, 1, cols - 1, rows - 1);
@@ -75,7 +97,8 @@ export class Garment {
     this.attr.setUsage(THREE.DynamicDrawUsage);
     this.geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.8, 0), 1.2);
     this.mesh = new THREE.Mesh(this.geo, mat);
-    this.mesh.castShadow = false;
+    this.mesh.castShadow = castShadow;
+    this.mesh.receiveShadow = true;
     this.group.add(this.mesh);
     this.sync();
   }

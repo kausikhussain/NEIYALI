@@ -1,30 +1,31 @@
-# SUTRÉA · Production Deployment Guide (Vercel)
+# NEIYALI · Production Deployment Guide (Vercel)
 
----
+## 1. Connect GitHub Repository to Vercel
 
-## 1. Vercel Staged Deployment Protocol
+1. Sign in to [Vercel Dashboard](https://vercel.com) and select **Add New Project**.
+2. Import `kausikhussain/noolam-saree-showcase` (branch `main`).
+3. Keep Root Directory cleanly pointed to the Next.js workspace and Framework Preset = **Next.js**.
 
-SUTRÉA is pre-configured for automated deployment on **Vercel Pro**:
+## 2. Configure Environment Variables
 
-### Step 1: Connect GitHub Repository
-1. Log in to [Vercel Dashboard](https://vercel.com).
-2. Click **Add New Project** and select `kausikhussain/sutrea-luxury-commerce`.
-3. Select **Next.js** framework preset.
+Add keys per `.env.example` under **Project Settings → Environment Variables** (`Production`, `Preview`):
 
-### Step 2: Configure Environment Variables
-Add the following in Vercel **Project Settings → Environment Variables**:
+| Variable | Visibility | Purpose |
+| :--- | :---: | :--- |
+| `NEXT_PUBLIC_SITE_URL` | Public | Canonical domain (e.g. `https://neiyali.com`) |
+| `NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN` | Public | `<store>.myshopify.com` |
+| `NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN` | Public | Storefront API token |
+| `SHOPIFY_ADMIN_ACCESS_TOKEN` | Server-only | Optional Admin sync |
+| `SHOPIFY_WEBHOOK_SECRET` | Server-only | Mandatory for `/api/webhooks/shopify` HMAC check |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Public | Razorpay Key ID (UPI/INR Gateway) |
+| `RAZORPAY_KEY_SECRET` | Server-only | Razorpay signature verification |
+| `RAZORPAY_WEBHOOK_SECRET` | Server-only | Razorpay webhook HMAC |
+| `SHIPROCKET_EMAIL` / `SHIPROCKET_PASSWORD` | Server-only | Optional domestic PIN courier serviceability |
+| `RESEND_API_KEY` / `INQUIRY_RECIPIENT_EMAIL` | Server-only | Newsletter & Contact/Concierge email dispatch |
+| `NEXT_PUBLIC_LEGAL_ENTITY_NAME` / `NEXT_PUBLIC_GSTIN` / etc. | Public CMS | Owner legal identity, GSTIN, concierge contact |
 
-| Variable Name | Environment Scope | Value Description |
-| :--- | :--- | :--- |
-| `NEXT_PUBLIC_SHOPIFY_STORE_DOMAIN` | Production & Preview | `your-store.myshopify.com` |
-| `NEXT_PUBLIC_SHOPIFY_STOREFRONT_ACCESS_TOKEN` | Production & Preview | Storefront Access Token |
-| `NEXT_PUBLIC_SHOPIFY_API_VERSION` | Production & Preview | `2026-10` |
-| `SHOPIFY_WEBHOOK_SECRET` | Production & Preview | Shopify Webhook HMAC Secret |
-| `NEXT_PUBLIC_SITE_URL` | Production | `https://sutrea.com` |
+## 3. Domain & SSL Configuration
 
-### Step 3: Production Domain DNS
-Add the custom domain in Vercel:
-- **A Record:** `@` points to `76.76.21.21`
-- **CNAME:** `www` points to `cname.vercel-dns.com`
-Vercel automatically provisions and renews 256-bit SSL certificates.
-
+1. Configure Registrar A/CNAME DNS records per Vercel Domains panel after completing legal domain & trademark checks (`OWNER_ACTIONS.md`).
+2. Confirm `/api/health` returns `true` for active integrations once variables propagate.
+3. Verify `/api/webhooks/shopify` webhook endpoint URL (`https://<domain>/api/webhooks/shopify`) inside Shopify Admin Notifications.

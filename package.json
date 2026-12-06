@@ -1,11 +1,15 @@
 {
-  "name": "sutrea-luxury-commerce",
-  "version": "1.0.0",
+  "name": "neiyali-luxury-commerce",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "node node_modules/next/dist/bin/next dev",
     "build": "node node_modules/next/dist/bin/next build",
     "start": "node node_modules/next/dist/bin/next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/run-tests.mjs",
+    "test:live": "node tests/integration-live.mjs",
+    "audit:html": "node tests/audit-html.mjs",
     "image-prompts": "node --experimental-strip-types --no-warnings scripts/images.mjs",
     "check-images": "node --experimental-strip-types --no-warnings scripts/images.mjs --check"
   },

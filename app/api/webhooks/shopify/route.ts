@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import crypto from "crypto";
 
-// In-memory set for deduplicating webhook delivery IDs within recent window
+// Bounded idempotency tracker for recent webhook delivery IDs
 const processedDeliveries = new Set<string>();
 
 /**
  * Timing-safe HMAC SHA-256 verification of incoming Shopify webhook payloads.
- * Official specification: https://shopify.dev/docs/apps/build/webhooks/verify-deliveries
  */
 function verifyShopifyHmac(rawBody: string, hmacHeader: string | null, secret: string): boolean {
   if (!hmacHeader || !secret) return false;
@@ -25,37 +25,36 @@ function verifyShopifyHmac(rawBody: string, hmacHeader: string | null, secret: s
     }
 
     return crypto.timingSafeEqual(hmacBuffer, generatedBuffer);
-  } catch (err) {
+  } catch {
     return false;
   }
 }
 
 export async function POST(req: NextRequest) {
-  const secret = process.env.SHOPIFY_WEBHOOK_SECRET;
+  const secret = (process.env.SHOPIFY_WEBHOOK_SECRET || "").trim();
 
-  const hmacHeader = req.headers.get("x-shopify-hmac-sha256");
-  const topic = req.headers.get("x-shopify-topic");
-  const deliveryId = req.headers.get("x-shopify-delivery-id");
-  const shopDomain = req.headers.get("x-shopify-shop-domain");
-
-  // Read raw body as text for cryptographic signature check
-  const rawBody = await req.text();
-
-  // If secret is configured in production, enforce HMAC signature check
-  if (secret) {
-    const isValid = verifyShopifyHmac(rawBody, hmacHeader, secret);
-    if (!isValid) {
-      return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
-    }
+  // Fail closed when SHOPIFY_WEBHOOK_SECRET is absent so unauthenticated POSTs cannot spoof events
+  if (!secret) {
+    return NextResponse.json(
+      { error: "Webhook verification secret (SHOPIFY_WEBHOOK_SECRET) is not configured." },
+      { status: 503 }
+    );
   }
 
-  // Idempotency: duplicate delivery prevention
+  const hmacHeader = req.headers.get("x-shopify-hmac-sha256");
+  const topic = req.headers.get("x-shopify-topic") || "unknown";
+  const deliveryId = req.headers.get("x-shopify-delivery-id");
+
+  const rawBody = await req.text();
+  if (!verifyShopifyHmac(rawBody, hmacHeader, secret)) {
+    return NextResponse.json({ error: "Invalid webhook signature" }, { status: 401 });
+  }
+
   if (deliveryId) {
     if (processedDeliveries.has(deliveryId)) {
       return NextResponse.json({ message: "Duplicate webhook delivery acknowledged" }, { status: 200 });
     }
     processedDeliveries.add(deliveryId);
-    // Keep set bounded to last 1000 IDs
     if (processedDeliveries.size > 1000) {
       const first = processedDeliveries.values().next().value;
       if (first) processedDeliveries.delete(first);
@@ -69,18 +68,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
   }
 
-  // Dispatch events based on topic
   switch (topic) {
-    case "orders/create":
-    case "orders/paid": {
-      const orderId = payload.id;
-      const orderNumber = payload.order_number;
-      // In production, trigger WhatsApp dispatch confirmation and reserve weaving registry
+    case "products/create":
+    case "products/update":
+    case "products/delete":
+    case "inventory_levels/update": {
+      revalidateTag("products");
+      if (typeof payload.handle === "string") {
+        revalidateTag(`product-${payload.handle}`);
+      }
       break;
     }
-    case "orders/fulfilled": {
-      const orderId = payload.id;
-      // Trigger carrier AWB tracking alert to customer
+    case "collections/create":
+    case "collections/update":
+    case "collections/delete": {
+      revalidateTag("collections");
+      if (typeof payload.handle === "string") {
+        revalidateTag(`collection-${payload.handle}`);
+      }
       break;
     }
     default:
@@ -89,4 +94,3 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ success: true, topic, deliveryId }, { status: 200 });
 }
-

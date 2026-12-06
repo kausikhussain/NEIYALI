@@ -1,111 +1,119 @@
+import { getBrandConfig } from "@/lib/config/brand-cms";
+
 /**
- * Structured Data (JSON-LD) generators for Search Engines & Google Shopping
+ * Structured Data (JSON-LD) generators for Search Engines
+ * Zero unverified material or location assertions: uses CMS config & verified product data only.
  */
 
 export function generateOrganizationSchema() {
-  return {
+  const brand = getBrandConfig();
+
+  const schema: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "Organization",
-    "name": "SUTRÉA",
-    "legalName": "SUTRÉA Luxury Silks Private Limited",
-    "url": "https://sutrea.com",
-    "logo": "https://sutrea.com/brand/logo.png",
-    "description": "Artisan handwoven heritage silk sarees crafted on traditional pit looms with certified pure gold and silver zari.",
-    "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "42 Gandhi Road, Near Ekambareswarar Temple Outer Gate",
-      "addressLocality": "Kanchipuram",
-      "addressRegion": "Tamil Nadu",
-      "postalCode": "631502",
-      "addressCountry": "IN",
-    },
-    "contactPoint": {
-      "@type": "ContactPoint",
-      "telephone": "+91-98400-12345",
-      "contactType": "customer service",
-      "availableLanguage": ["en", "ta", "te", "hi"],
-      "areaServed": ["IN", "US", "GB", "AE", "SG", "MY"],
-    },
+    name: brand.brandName,
+    url: brand.siteUrl,
+    logo: `${brand.siteUrl}/icon.svg`,
+    description:
+      "Luxury Indian silk house pairing sculptural handloom silhouettes and interactive 3D fabric draping with curated commerce.",
   };
+
+  if (brand.legalEntityName) {
+    schema.legalName = brand.legalEntityName;
+  }
+
+  if (brand.atelierAddress) {
+    schema.address = {
+      "@type": "PostalAddress",
+      streetAddress: brand.atelierAddress,
+      addressCountry: "IN",
+    };
+  }
+
+  if (brand.conciergePhone || brand.conciergeEmail) {
+    schema.contactPoint = {
+      "@type": "ContactPoint",
+      ...(brand.conciergePhone ? { telephone: brand.conciergePhone } : {}),
+      ...(brand.conciergeEmail ? { email: brand.conciergeEmail } : {}),
+      contactType: "customer service",
+    };
+  }
+
+  return schema;
 }
 
 export function generateProductSchema(product: {
   title: string;
+  handle: string;
   description: string;
   sku: string;
   price: number;
+  currencyCode?: string;
   imageUrl?: string;
   inStock?: boolean;
+  verifiedOrigin?: string | null;
 }) {
-  return {
+  const brand = getBrandConfig();
+
+  const schema: Record<string, unknown> = {
     "@context": "https://schema.org/",
     "@type": "Product",
-    "name": product.title,
-    "image": product.imageUrl ? [`https://sutrea.com${product.imageUrl}`] : ["https://sutrea.com/images/hero-showroom.jpg"],
-    "description": product.description,
-    "sku": product.sku,
-    "brand": {
+    name: product.title,
+    description: product.description,
+    sku: product.sku,
+    brand: {
       "@type": "Brand",
-      "name": "SUTRÉA",
+      name: brand.brandName,
     },
-    "material": "100% Pure Natural Mulberry Silk",
-    "countryOfOrigin": {
-      "@type": "Country",
-      "name": "India",
-    },
-    "offers": {
+    ...(product.imageUrl
+      ? {
+          image: [
+            product.imageUrl.startsWith("http")
+              ? product.imageUrl
+              : `${brand.siteUrl}${product.imageUrl}`,
+          ],
+        }
+      : {}),
+    ...(product.verifiedOrigin
+      ? {
+          countryOfOrigin: {
+            "@type": "Country",
+            name: product.verifiedOrigin,
+          },
+        }
+      : {}),
+    offers: {
       "@type": "Offer",
-      "url": `https://sutrea.com/#silk`,
-      "priceCurrency": "INR",
-      "price": product.price,
-      "priceValidUntil": "2027-12-31",
-      "itemCondition": "https://schema.org/NewCondition",
-      "availability": product.inStock !== false ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
-      "seller": {
+      url: `${brand.siteUrl}/product/${product.handle}`,
+      priceCurrency: product.currencyCode || "INR",
+      price: product.price,
+      itemCondition: "https://schema.org/NewCondition",
+      availability:
+        product.inStock !== false
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+      seller: {
         "@type": "Organization",
-        "name": "SUTRÉA",
-      },
-      "shippingDetails": {
-        "@type": "OfferShippingDetails",
-        "shippingRate": {
-          "@type": "MonetaryAmount",
-          "value": "0",
-          "currency": "INR",
-        },
-        "shippingDestination": {
-          "@type": "DefinedRegion",
-          "addressCountry": "IN",
-        },
-        "deliveryTime": {
-          "@type": "ShippingDeliveryTime",
-          "businessDays": {
-            "@type": "OpeningHoursSpecification",
-            "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-          },
-          "cutoffTime": "15:00:00Z",
-          "handlingTime": {
-            "@type": "QuantitativeValue",
-            "minValue": 1,
-            "maxValue": 2,
-            "unitCode": "d",
-          },
-          "transitTime": {
-            "@type": "QuantitativeValue",
-            "minValue": 2,
-            "maxValue": 4,
-            "unitCode": "d",
-          },
-        },
-      },
-      "hasMerchantReturnPolicy": {
-        "@type": "MerchantReturnPolicy",
-        "applicableCountry": "IN",
-        "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
-        "merchantReturnDays": 7,
-        "returnMethod": "https://schema.org/ReturnByMail",
-        "returnFees": "https://schema.org/FreeReturn",
+        name: brand.brandName,
       },
     },
   };
+
+  return schema;
 }
 
+export function generateBreadcrumbSchema(
+  items: { name: string; path: string }[]
+) {
+  const brand = getBrandConfig();
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map((item, idx) => ({
+      "@type": "ListItem",
+      position: idx + 1,
+      name: item.name,
+      item: `${brand.siteUrl}${item.path}`,
+    })),
+  };
+}

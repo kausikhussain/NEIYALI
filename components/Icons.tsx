@@ -1,5 +1,34 @@
 type P = { size?: number; className?: string };
-const s = (size = 18) => ({ width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const });
+const s = (size = 18) => ({
+  width: size,
+  height: size,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.6,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+});
+
+/* Signature NEIYALI loom-shuttle & temple arch emblem */
+export const NeiyaliCrest = ({ size = 28, className }: P) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 36 36"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.3"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M18 4 C21.5 11, 26.5 14, 26.5 20 C26.5 25, 22.5 29, 18 32 C13.5 29, 9.5 25, 9.5 20 C9.5 14, 14.5 11, 18 4 Z" />
+    <path d="M7 18 Q18 11.5 29 18 Q18 24.5 7 18 Z" />
+    <circle cx="18" cy="18" r="2.2" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const Lotus = NeiyaliCrest;
 
 export const Heart = ({ size, className, filled }: P & { filled?: boolean }) => (
   <svg {...s(size)} className={className} fill={filled ? "currentColor" : "none"}>
@@ -60,6 +89,34 @@ export const Close = ({ size, className }: P) => (
     <path d="M6 6l12 12M18 6 6 18" />
   </svg>
 );
+export const Search = ({ size, className }: P) => (
+  <svg {...s(size)} className={className}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+);
+export const Menu = ({ size, className }: P) => (
+  <svg {...s(size)} className={className}>
+    <path d="M4 7h16M4 12h16M4 17h12" />
+  </svg>
+);
+export const Globe = ({ size, className }: P) => (
+  <svg {...s(size)} className={className}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+  </svg>
+);
+export const Sliders = ({ size, className }: P) => (
+  <svg {...s(size)} className={className}>
+    <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+  </svg>
+);
+export const AlertCircle = ({ size, className }: P) => (
+  <svg {...s(size)} className={className}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 8v5M12 16.5v.5" />
+  </svg>
+);
 export const Play = ({ size, className }: P) => (
   <svg width={size ?? 18} height={size ?? 18} viewBox="0 0 24 24" className={className}>
     <path d="M8 5.5v13l11-6.5z" fill="currentColor" />
@@ -75,13 +132,6 @@ export const Sound = ({ size, className, off }: P & { off?: boolean }) => (
   <svg {...s(size)} className={className}>
     <path d="M4 9h4l5-4v14l-5-4H4z" />
     {off ? <path d="M17 9l5 6M22 9l-5 6" /> : <path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12" />}
-  </svg>
-);
-export const Lotus = ({ size = 28, className }: P) => (
-  <svg width={size} height={size * 0.6} viewBox="0 0 40 24" fill="none" stroke="currentColor" strokeWidth="1.2" className={className}>
-    <path d="M20 3c3 4 3 10 0 16-3-6-3-12 0-16z" />
-    <path d="M20 19c-2-5-6-9-12-10 0 6 5 10 12 10zM20 19c2-5 6-9 12-10 0 6-5 10-12 10z" />
-    <path d="M20 19c-5-1-10-2-16 0 5 3 11 3 16 0zM20 19c5-1 10-2 16 0-5 3-11 3-16 0z" />
   </svg>
 );
 export const Trash = ({ size, className }: P) => (

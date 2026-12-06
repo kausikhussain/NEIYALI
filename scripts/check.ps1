@@ -1,34 +1,23 @@
 <#
 .SYNOPSIS
-    Automated health and build validation script for SUTRÉA Flagship.
+    Automated TypeScript, Unit/Security Tests, and Production Build check for NEIYALI.
 #>
 
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "  SUTRÉA · Pre-Commit & Production Build Verification    " -ForegroundColor Gold
+Write-Host "  NEIYALI · Pre-Commit & Production Build Verification    " -ForegroundColor Yellow
 Write-Host "==========================================================" -ForegroundColor Cyan
 
-# 1. Type Check
 Write-Host "`n[1/3] Running TypeScript strict type-checking..." -ForegroundColor Yellow
 npx tsc --noEmit
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "TypeScript type-checking failed with compiler errors."
-    exit 1
-}
+if ($LASTEXITCODE -ne 0) { exit 1 }
 Write-Host "  -> TypeScript: 0 errors detected." -ForegroundColor Green
 
-# 2. Asset Integrity Check
-Write-Host "`n[2/3] Checking asset manifests..." -ForegroundColor Yellow
-npm run check-images
+Write-Host "`n[2/3] Running automated unit & security tests..." -ForegroundColor Yellow
+npm test
+if ($LASTEXITCODE -ne 0) { exit 1 }
 
-# 3. Production Build Validation
 Write-Host "`n[3/3] Executing Next.js production build..." -ForegroundColor Yellow
 npm run build
-if ($LASTEXITCODE -ne 0) {
-    Write-Error "Production build failed."
-    exit 1
-}
+if ($LASTEXITCODE -ne 0) { exit 1 }
 
-Write-Host "`n==========================================================" -ForegroundColor Green
-Write-Host "  ALL CHECKS PASSED: Build is 100% production-ready!     " -ForegroundColor Green
-Write-Host "==========================================================" -ForegroundColor Green
-
+Write-Host "`nALL CHECKS PASSED: Build is clean and verified." -ForegroundColor Green

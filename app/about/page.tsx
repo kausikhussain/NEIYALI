@@ -1,82 +1,79 @@
 import type { Metadata } from "next";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import Ticker from "@/components/Ticker";
-import CartDrawer from "@/components/CartDrawer";
-import WishlistDrawer from "@/components/WishlistDrawer";
-import CheckoutModal from "@/components/CheckoutModal";
-import VideoConciergeModal from "@/components/VideoConciergeModal";
-import FloatingConcierge from "@/components/FloatingConcierge";
-import { BagProvider } from "@/components/store";
 import Link from "next/link";
+import StoreShell from "@/components/StoreShell";
 import { ArrowR } from "@/components/Icons";
+import { getBrandConfig } from "@/lib/config/brand-cms";
 
 export const metadata: Metadata = {
-  title: "Our Story · SUTRÉA",
-  description: "Discover the ethos of SUTRÉA — born from revered temple weaving traditions, dedicated to the timeless artistry of pure handwoven Indian silk.",
+  title: "Our Story",
+  description:
+    "Discover the design philosophy of NEIYALI—founded on architectural drape, textile restraint, and transparent craft provenance.",
+  alternates: { canonical: "/about" },
 };
 
 export default function AboutPage() {
+  const brand = getBrandConfig();
+
   return (
-    <BagProvider>
-      <Navbar />
+    <StoreShell>
       <main className="story-page section">
         <header className="story-header">
-          <span className="eyebrow">OUR HERITAGE</span>
-          <h1>Woven to Be Remembered.</h1>
+          <span className="eyebrow">OUR STORY</span>
+          <h1>An Art Woven Through Generations.</h1>
           <p className="story-lead">
-            SUTRÉA was conceived as an ode to India’s most noble textile tradition: pure, unadulterated mulberry silk brought to life through the sacred discipline of pit-loom handweaving.
+            NEIYALI is conceived as a modern Indian silk house shaped by classical textile discipline—foregrounding proportion, luminous shade depth, and enduring material honesty.
           </p>
         </header>
 
         <div className="story-grid">
           <div className="story-card">
-            <h3>The Sacred Loom</h3>
+            <h3>Architectural Restraint</h3>
             <p>
-              In an era dominated by high-speed mechanized looms and synthetic threads, SUTRÉA remains steadfastly anchored in generational craftsmanship. Every saree in our archive requires hundreds of hours of coordinated hand-interlocking by two master weavers working in unison.
+              Instead of transient seasonal trends, NEIYALI curates palettes grounded in heritage burgundy, warm ivory, muted antique brass, and deep forest tones designed to age with quiet poise.
             </p>
           </div>
 
           <div className="story-card">
-            <h3>Uncompromising Metallurgy</h3>
+            <h3>Tactile Exploration</h3>
             <p>
-              Our zari is not metallic plastic. It begins with high-purity silver wire wound around natural silk thread, then electroplated in genuine 24-karat gold. This gives SUTRÉA heirlooms an unmistakable weight, warmth, and lifelong luminous patina that matures across generations.
+              Our digital showroom pairs real-time 3D Verlet cloth draping and anisotropic silk shaders with verified Shopify commerce so patrons can examine movement and border structure prior to acquisition.
             </p>
           </div>
 
           <div className="story-card">
-            <h3>Ethical Custodianship</h3>
+            <h3>Radical Material Transparency</h3>
             <p>
-              We partner directly with handloom weaver clusters across Tamil Nadu and Varanasi, ensuring fair wage premiums, safe work environments, and the continuation of ancient motifs including the *Mayil* (peacock), *Rudraksha*, *Yali*, and classic *Korvai* temple borders.
+              NEIYALI never displays unverified origin tags, Silk Mark claims, or generic fabric certificates. All material specs and certification numbers publish strictly when verified in our product registry.
             </p>
           </div>
         </div>
 
         <section className="story-quote-banner">
           <blockquote>
-            "A saree is not merely six yards of silk; it is an architectural sculpture draped on the human form, carrying the prayers, patience, and history of the artisan who breathed life into it."
+            “Elegance in cloth does not shout through decoration; it holds light effortlessly across six yards of balanced drape.”
           </blockquote>
-          <cite>— Master Weaver Council, SUTRÉA Flagship</cite>
+          <cite>— NEIYALI Design Studio</cite>
         </section>
+
+        {brand.legalEntityName && (
+          <p className="cms-legal-note">
+            Registered Business Entity: {brand.legalEntityName}
+            {brand.gstin ? ` · GSTIN ${brand.gstin}` : ""}
+          </p>
+        )}
 
         <div className="story-cta-row">
           <Link href="/shop" className="btn btn-maroon btn-lg">
-            <span>Explore The Collection</span>
-            <span className="btn-dot"><ArrowR size={15} /></span>
+            <span>Browse the Shop</span>
+            <span className="btn-dot">
+              <ArrowR size={15} />
+            </span>
           </Link>
           <Link href="/craftsmanship" className="btn btn-white btn-lg">
-            <span>The Craftsmanship</span>
+            <span>Craftsmanship</span>
           </Link>
         </div>
       </main>
-      <Footer />
-      <Ticker />
-      <CartDrawer />
-      <WishlistDrawer />
-      <CheckoutModal />
-      <VideoConciergeModal />
-      <FloatingConcierge />
-    </BagProvider>
+    </StoreShell>
   );
 }
-

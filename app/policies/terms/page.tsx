@@ -1,60 +1,62 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import Ticker from "@/components/Ticker";
-import { BagProvider } from "@/components/store";
+import StoreShell from "@/components/StoreShell";
+import { fetchShopifyPolicies } from "@/lib/shopify/client";
+import { sanitizePolicyHtml } from "@/lib/security/validate";
 
-export const metadata = {
-  title: "Terms of Service · SUTRÉA",
-  description: "Official terms and conditions governing purchases and usage of the SUTRÉA digital boutique.",
+export const metadata: Metadata = {
+  title: "Terms & Conditions",
+  description: "Governing commercial terms of access, pricing accuracy, and orders on NEIYALI.",
+  alternates: { canonical: "/policies/terms" },
 };
 
-export default function TermsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function TermsPage() {
+  const shop = await fetchShopifyPolicies();
+  const livePolicy = shop?.termsOfService?.body;
+
   return (
-    <BagProvider>
-      <Navbar />
-      <div className="policy-page section">
+    <StoreShell>
+      <main className="policy-page section">
         <span className="eyebrow">COMMERCIAL TERMS</span>
-        <h1>Terms of Service</h1>
-        <p className="policy-date">Last Updated: November 8, 2026</p>
+        <h1>{shop?.termsOfService?.title || "Terms & Conditions"}</h1>
+        <p className="policy-date">
+          {livePolicy ? "Synchronized from Shopify Store Admin" : "NEIYALI Storefront Terms"}
+        </p>
 
-        <div className="policy-content">
-          <section>
-            <h2>1. Agreement to Terms</h2>
-            <p>
-              By accessing SUTRÉA (the "Platform"), booking a video consultation, or purchasing handwoven garments, you agree to be bound by these Terms of Service and applicable Indian laws.
-            </p>
-          </section>
+        {livePolicy ? (
+          <div
+            className="policy-content"
+            dangerouslySetInnerHTML={{ __html: sanitizePolicyHtml(livePolicy) }}
+          />
+        ) : (
+          <div className="policy-content">
+            <section>
+              <h2>1. Commerce Authority</h2>
+              <p>
+                Binding availability, verified INR pricing, applicable taxes, and promotional discounts are governed exclusively by live merchant state inside Shopify Admin at the moment checkout executes.
+              </p>
+            </section>
+            <section>
+              <h2>2. Colour Representation &amp; Handloom Characteristics</h2>
+              <p>
+                Screen calibration across displays varies slightly; minor weave irregularities or yarn slubs inherent to authentic woven textiles do not constitute defects.
+              </p>
+            </section>
+            <section>
+              <h2>3. Staging Mode Disclosure</h2>
+              <p>
+                When Shopify Storefront or payment gateway API credentials are omitted in non-production environments, simulated order placement is strictly disabled.
+              </p>
+            </section>
+          </div>
+        )}
 
-          <section>
-            <h2>2. Handloom Variations & Natural Characteristics</h2>
-            <p>
-              Authentic handloom silks possess slight, natural variations in weave texture, yarn slubs, and zari selvedges. These are not imperfections; they are the hallmark of hand-interlocking pit-loom weaving and verify the non-mechanized nature of your piece.
-            </p>
-          </section>
-
-          <section>
-            <h2>3. Commercial Orders & Cancellations</h2>
-            <p>
-              Orders for ready-to-ship sarees may be modified or cancelled within 6 hours of placement before dispatch processing. Once an order has entered custom blouse cutting or dispatched to logistics partners, standard return policies apply.
-            </p>
-          </section>
-
-          <section>
-            <h2>4. Governing Law & Jurisdiction</h2>
-            <p>
-              These terms are governed by the laws of India. Any disputes arising in connection with SUTRÉA transactions shall be subject to the exclusive jurisdiction of the competent courts in Kanchipuram / Chennai, Tamil Nadu.
-            </p>
-          </section>
-        </div>
-
-        <Link href="/" className="btn btn-maroon mt-8">
-          <span>← Return to Showroom</span>
+        <Link href="/shop" className="btn btn-maroon" style={{ marginTop: "32px" }}>
+          <span>← Return to Shop</span>
         </Link>
-      </div>
-      <Footer />
-      <Ticker />
-    </BagProvider>
+      </main>
+    </StoreShell>
   );
 }
-
